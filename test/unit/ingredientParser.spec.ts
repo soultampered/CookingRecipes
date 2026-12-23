@@ -22,6 +22,8 @@ describe('parseIngredient (STO-154)', () => {
         expect(p('2 tbsp dried oregano')).toMatchObject({ name: 'dried oregano' })
         expect(p('1 green pepper')).toMatchObject({ name: 'green pepper' })
         expect(p('2 eggs')).toMatchObject({ quantity: 2, unit: 'pcs', name: 'eggs', kind: 'item' })
+        expect(p('2 eggs, beaten')).toMatchObject({ quantity: 2, unit: 'pcs', name: 'eggs', note: 'beaten' })
+        expect(p('3 egg yolks')).toMatchObject({ quantity: 3, unit: 'pcs', name: 'egg yolks' })
     })
 
     it('never strips the whole name', () => {

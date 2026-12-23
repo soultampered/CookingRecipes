@@ -105,8 +105,9 @@ export function parseIngredient(line: string): ParsedIngredient {
         const match = UNIT_WORDS.find(([re]) => re.test(word) || re.test(word.toLowerCase()));
         if (match) {
             unit = match[1];
-            // keep "eggs" as the name when it's the only noun ("2 eggs")
-            if (!(match[1] === "pcs" && i === tokens.length - 1)) i++;
+            // "eggs" is the ingredient, not a measure ("2 eggs, beaten", "3 egg yolks"); other
+            // pcs words count something only when more follows ("2 cloves garlic").
+            if (!(match[1] === "pcs" && (i === tokens.length - 1 || /^eggs?$/i.test(word)))) i++;
         } else if (REFERENCE_UNITS.test(word) && i < tokens.length - 1) {
             kind = "reference";
             i++;

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { features } from '$lib/state/features.svelte';
 	import { goto, invalidate } from '$app/navigation';
+	import { onDestroy } from 'svelte';
 	import RecipeForm from '$lib/components/RecipeForm.svelte';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 	import { unsavedChangesGuard } from '$lib/utils/unsavedChangesGuard.svelte';
@@ -26,6 +27,10 @@
 	let summary = $derived(importSummary.current?.recipeId === data.recipe._id ? importSummary.current : null);
 	let removedIds = $state<string[]>([]);
 	let inventoryItems = $derived(data.inventoryItems.filter((i) => !removedIds.includes(i._id)));
+	// Only right after the import: later, a new item may already be used elsewhere.
+	onDestroy(() => {
+		if (importSummary.current?.recipeId === data.recipe._id) importSummary.current = null;
+	});
 
 	async function removeImported(item: { _id: string; name: string }) {
 		try {
