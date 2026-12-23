@@ -4,6 +4,7 @@
 	import type { Inventory } from '$lib/types/inventory';
 	import { UNITS } from '$lib/types/unit';
 	import { activePantry } from '$lib/state/activePantry.svelte';
+	import { tick } from 'svelte';
 	import { t, tRaw } from '$lib/i18n/index.svelte';
 	import { dragToReorder } from '$lib/utils/dragToReorder.svelte';
 	import EditModeToggle from '$lib/components/EditModeToggle.svelte';
@@ -155,17 +156,25 @@
 		instructionRows = copy;
 	}
 
-	function addIngredient() {
+	// New rows get focus; the layout's reveal scrolls them above the keyboard (STO-151).
+	let ingredientList = $state<HTMLElement>();
+
+	async function addIngredient() {
 		if (!inventoryItems.length) return;
 		ingredients.push({ inventoryItemId: inventoryItems[0]._id, quantity: 1, unit: inventoryItems[0].unit });
+		await tick();
+		ingredientList?.querySelector<HTMLElement>('.ingredient-row:last-child select')?.focus();
 	}
 
 	function removeIngredient(index: number) {
 		ingredients = ingredients.filter((_, i) => i !== index);
 	}
 
-	function addInstruction() {
-		instructionRows.push({ id: makeInstructionId(), text: '' });
+	async function addInstruction() {
+		const id = makeInstructionId();
+		instructionRows.push({ id, text: '' });
+		await tick();
+		document.querySelector<HTMLTextAreaElement>(`textarea[data-step-id="${id}"]`)?.focus();
 	}
 
 	function removeInstruction(index: number) {
@@ -334,6 +343,7 @@
 	{#if inventoryItems.length === 0}
 		<p class="hint">{t('recipeForm.noInventoryHint')}</p>
 	{/if}
+	<div class="ingredient-list" bind:this={ingredientList}>
 	{#each ingredients as ingredient, index}
 		<div class="ingredient-row">
 			<select bind:value={ingredient.inventoryItemId}>
@@ -361,6 +371,7 @@
 			</button>
 		</div>
 	{/each}
+	</div>
 	<button type="button" class="link" onclick={addIngredient} disabled={!inventoryItems.length}>
 		{t('recipeForm.addIngredient')}
 	</button>
@@ -406,7 +417,7 @@
 			onpointercancel={() => instructionDrag.cancel()}
 		>
 			<span class="step">{index + 1}.</span>
-			<textarea bind:value={row.text} rows="2" readonly={reorderingSteps}></textarea>
+			<textarea bind:value={row.text} rows="2" readonly={reorderingSteps} data-step-id={row.id}></textarea>
 			<button
 				type="button"
 				class="remove"
@@ -578,9 +589,15 @@
 		flex: 1;
 		min-width: 0;
 	}
+	.ingredient-list {
+		display: contents;
+	}
 	.instruction-row textarea {
 		flex: 1;
 		min-width: 0;
+		/* Grow with the step instead of scrolling inside two rows. */
+		field-sizing: content;
+		min-height: calc(2lh + 1.1rem + 2px);
 	}
 	.step {
 		font-size: 0.8rem;
