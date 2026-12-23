@@ -255,6 +255,11 @@ export const authService = {
         const user = await userModel.findById(userId);
         if (user.emailVerified) return stripPassword(user);
 
+        // Expiry first: any digits on a dead code get "expired", and no attempt is spent on it.
+        if (!user.verificationCodeExpiresAt || user.verificationCodeExpiresAt < new Date()) {
+            throw new Error("CODE_EXPIRED");
+        }
+
         if ((user.verificationCodeAttempts ?? 0) >= MAX_CODE_ATTEMPTS) {
             throw new Error("TOO_MANY_ATTEMPTS");
         }
@@ -264,9 +269,6 @@ export const authService = {
                 verificationCodeAttempts: (user.verificationCodeAttempts ?? 0) + 1
             });
             throw new Error("INVALID_CODE");
-        }
-        if (!user.verificationCodeExpiresAt || user.verificationCodeExpiresAt < new Date()) {
-            throw new Error("CODE_EXPIRED");
         }
 
         const updated = await userModel.update(userId, {
