@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { Hono } from 'hono'
 
 vi.hoisted(() => { process.env.JWT_SECRET = 'test-secret-'.repeat(4) })
@@ -7,7 +8,6 @@ import jwt from 'jsonwebtoken'
 import authRoute from '../../api/src/routes/auth.route.js'
 import { authService } from '../../api/src/services/auth.service.js'
 import { rateLimit } from '../../api/src/middleware/rateLimit.middleware.js'
-import { translations } from '../../mobile/src/lib/i18n/translations.js'
 
 let ip = 0
 const post = (path: string, body: object, auth = false) =>
@@ -59,9 +59,11 @@ describe('auth error codes (STO-156)', () => {
 
     it('every code the auth screens can get has en and fr text', () => {
         const codes = [...new Set([...CASES.map((c) => c[4]), 'RATE_LIMITED', 'COOLDOWN_ACTIVE', 'OFFLINE'])]
-        for (const locale of ['en', 'fr'] as const) {
-            const dict = translations[locale] as Record<string, string>
-            expect(codes.filter((code) => !dict[`errors.${code}`]), locale).toEqual([])
+        // Read as text: importing mobile TS needs the generated .svelte-kit tsconfig (absent in CI).
+        const src = readFileSync(new URL('../../mobile/src/lib/i18n/translations.ts', import.meta.url), 'utf8')
+        const [en, fr] = src.split('\n\tfr: {')
+        for (const [locale, block] of [['en', en], ['fr', fr]]) {
+            expect(codes.filter((code) => !block.includes(`'errors.${code}':`)), locale).toEqual([])
         }
     })
 })
