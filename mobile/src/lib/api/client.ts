@@ -65,7 +65,7 @@ function isOffline() {
 // Bounded wait for the browser to report connectivity restored, so a request retries once
 // automatically instead of just failing — but never hangs indefinitely if the device stays
 // offline.
-function waitForOnline(timeoutMs = 10_000): Promise<boolean> {
+export function waitForOnline(timeoutMs = 10_000): Promise<boolean> {
 	if (!isOffline()) return Promise.resolve(true);
 	if (typeof window === 'undefined') return Promise.resolve(false);
 	return new Promise((resolve) => {
