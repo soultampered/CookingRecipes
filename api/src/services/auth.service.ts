@@ -207,7 +207,7 @@ export const authService = {
         const user = await userModel.claimLoginCodeAttempt(challengeId, MAX_CODE_ATTEMPTS);
         if (!user) {
             const existing = await userModel.findByLoginChallenge(challengeId);
-            if (!existing) throw new Error("INVALID_CODE");
+            if (!existing) throw new Error("CHALLENGE_GONE");
             // Burn the challenge: a new code needs the password again.
             await userModel.update(existing._id!.toString(), { loginChallenge: null, loginCode: null, loginCodeExpiresAt: null });
             throw new Error("TOO_MANY_ATTEMPTS");
