@@ -23,6 +23,7 @@
 	const MAX_TRIES = 5;
 	const RESEND_COOLDOWN_SECONDS = 60;
 	let failedTries = $state(0);
+	let sentTo = '';
 	let resending = $state(false);
 	let cooldownRemaining = $state(0);
 	let cooldownInterval: ReturnType<typeof setInterval> | undefined;
@@ -40,6 +41,7 @@
 
 	function codeSent() {
 		toast.push(t('forgotPassword.codeSent'), 'info');
+		sentTo = identifier.trim().toLowerCase();
 		failedTries = 0;
 		code = '';
 		startCooldown(RESEND_COOLDOWN_SECONDS);
@@ -47,6 +49,11 @@
 
 	async function handleRequest(event: SubmitEvent) {
 		event.preventDefault();
+		// The server silently drops a resend inside the cooldown, so go back to the code step instead.
+		if (cooldownRemaining > 0 && identifier.trim().toLowerCase() === sentTo) {
+			stage = 'reset';
+			return;
+		}
 		requesting = true;
 		try {
 			await requestPasswordReset(identifier);
