@@ -56,7 +56,11 @@ export const userModel = {
         const db = await connectToDatabase();
         const matches = await db
             .collection<User>("user")
-            .find({ $or: [{ username: identifier }, { email: identifier }] }, { collation: CASE_INSENSITIVE })
+            .find(
+                // $type lets the planner use the partial unique indexes.
+                { $or: [{ username: { $eq: identifier, $type: "string" } }, { email: { $eq: identifier, $type: "string" } }] },
+                { collation: CASE_INSENSITIVE }
+            )
             .limit(10)
             .toArray();
         // Prefer an exact-case match in case older data has two accounts differing only by case.

@@ -15,7 +15,11 @@ const same = (a: unknown, b: unknown, ci: boolean) =>
           : a === b
 const matches = (doc: Doc, filter: Doc, ci: boolean): boolean =>
     Object.entries(filter).every(([k, v]) =>
-        k === '$or' ? (v as Doc[]).some((f) => matches(doc, f, ci)) : same(doc[k], v, ci)
+        k === '$or'
+            ? (v as Doc[]).some((f) => matches(doc, f, ci))
+            : v && typeof v === 'object' && '$eq' in v
+              ? typeof doc[k] === v.$type && same(doc[k], v.$eq, ci)
+              : same(doc[k], v, ci)
     )
 const collection = {
     find: vi.fn((filter: Doc, opts?: { collation?: { strength: number } }) => {
