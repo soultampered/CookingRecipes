@@ -155,7 +155,12 @@
 		}
 	}
 
+	// A double tap would otherwise open two print dialogs.
+	let printing = false;
+
 	async function handlePrint(event: MouseEvent) {
+		if (printing) return;
+		printing = true;
 		const r = (event.currentTarget as HTMLElement).getBoundingClientRect();
 		try {
 			await printRecipe({
@@ -173,6 +178,8 @@
 		} catch (err) {
 			// Dismissing the print dialog rejects "cancelled"; only show real failures.
 			if (!/cancel/i.test(String((err as Error)?.message))) toast.push(t('recipeDetail.errorPrint'));
+		} finally {
+			printing = false;
 		}
 	}
 
