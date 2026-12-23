@@ -843,7 +843,7 @@
 	/* Older WebViews without subgrid: fixed-width cells per row. */
 	@supports not (grid-template-columns: subgrid) {
 		.ingredient-row {
-			grid-template-columns: 1.2rem minmax(0, 1fr) 5ch 4.5em;
+			grid-template-columns: 1.2rem minmax(0, 1fr) minmax(5ch, max-content) minmax(4.5em, max-content);
 		}
 	}
 	.instructions {
