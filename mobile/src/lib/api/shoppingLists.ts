@@ -51,6 +51,21 @@ export function removeItem(listId: string, itemId: string) {
 	return apiFetch<ShoppingList>(`/shopping-lists/${listId}/items/${itemId}`, { method: 'DELETE' });
 }
 
+// STO-169: bulk actions in one write each (parallel calls dropped items).
+export function setItemsChecked(listId: string, ids: string[], checked: boolean) {
+	return apiFetch<ShoppingList>(`/shopping-lists/${listId}/items/bulk-check`, {
+		method: 'POST',
+		body: JSON.stringify({ ids, checked })
+	});
+}
+
+export function removeItems(listId: string, ids: string[]) {
+	return apiFetch<ShoppingList>(`/shopping-lists/${listId}/items/bulk-delete`, {
+		method: 'POST',
+		body: JSON.stringify({ ids })
+	});
+}
+
 export function toggleItemChecked(listId: string, itemId: string) {
 	return apiFetch<ShoppingList>(`/shopping-lists/${listId}/items/${itemId}`, { method: 'PATCH' });
 }

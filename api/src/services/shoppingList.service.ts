@@ -120,16 +120,35 @@ export const shoppingListService = {
     },
 
     async removeItem(listId: string, itemId: string) {
-        const list = await this.getShoppingListById(listId);
-        const updatedItems = list.items.filter((item) => item._id?.toString() !== itemId);
-        return shoppingListModel.update(listId, { items: updatedItems });
+        return this.removeItems(listId, [itemId]);
+    },
+
+    // STO-169: bulk delete / "Clear checked" in one write.
+    async removeItems(listId: string, itemIds: string[]) {
+        const ids = new Set(itemIds);
+        return this.mutateItems(listId, async (list) => list.items.filter((item) => !ids.has(item._id?.toString() ?? "")));
     },
 
     async toggleItemChecked(listId: string, itemId: string) {
-        const list = await this.getShoppingListById(listId);
-        const items = list.items.map((item) =>
-            item._id?.toString() === itemId ? { ...item, checked: !item.checked } : item
+        return this.mutateItems(listId, async (list) =>
+            list.items.map((item) => (item._id?.toString() === itemId ? { ...item, checked: !item.checked } : item))
         );
-        return shoppingListModel.update(listId, { items });
+    },
+
+    // Sets (not flips) checked on many items in one write. `changed` = items whose state
+    // this write actually changed, for the inventory/price side effects.
+    async setItemsChecked(listId: string, itemIds: string[], checked: boolean) {
+        const ids = new Set(itemIds);
+        let changed: ShoppingListItem[] = [];
+        const list = await this.mutateItems(listId, async (current) => {
+            changed = [];
+            return current.items.map((item) => {
+                if (!ids.has(item._id?.toString() ?? "") || !!item.checked === checked) return item;
+                const next = { ...item, checked };
+                changed.push(next);
+                return next;
+            });
+        });
+        return { list, changed };
     }
 };
