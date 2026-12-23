@@ -109,11 +109,15 @@ export async function apiFetch<T>(
 		}
 	};
 
+	// Already offline: reads fail now so the offline state shows at once (STO-165);
+	// writes still get the short wait-and-retry.
+	const isRead = !options.method || options.method.toUpperCase() === 'GET';
+
 	let res: Response;
 	try {
 		res = await rawFetch(path, init);
 	} catch (err) {
-		if (err instanceof NetworkError && !_isNetworkRetry && (await waitForOnline())) {
+		if (err instanceof NetworkError && !_isNetworkRetry && !(isRead && isOffline()) && (await waitForOnline())) {
 			return apiFetch<T>(path, options, _isAuthRetry, true);
 		}
 		throw err;
