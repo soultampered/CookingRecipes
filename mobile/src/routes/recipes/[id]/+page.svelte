@@ -228,7 +228,8 @@
 		try {
 			await addItems(
 				listId,
-				missing.map((item) => ({ name: item.name, quantity: item.needed }))
+				// Keep the unit: "2 cup", not "2" (STO-166). Same-name items merge server-side.
+				missing.map((item) => ({ name: item.name, quantity: item.needed, unit: item.unit }))
 			);
 			toast.push(t('recipeDetail.addedMissingToList'), 'info');
 			addingMissingToList = false;
