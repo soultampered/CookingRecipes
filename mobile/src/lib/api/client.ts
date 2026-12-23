@@ -1,5 +1,6 @@
 import { authReady } from '$lib/state/authReady';
 import { triggerForceLogout, triggerTokensRefreshed } from '$lib/state/authEvents';
+import { t } from '$lib/i18n/index.svelte';
 
 export class ApiError extends Error {
 	status: number;
@@ -20,6 +21,14 @@ export class ApiError extends Error {
 export class NetworkError extends ApiError {
 	constructor(message = "You're offline. Check your connection and try again.") {
 		super(0, message, 'OFFLINE');
+	}
+}
+
+// Thrown after a 401 has signed the user out. Its message is the session-expired text, so a
+// caller's `toast.push(err.message)` repeats that toast instead of a raw "Unauthorized".
+export class SessionEndedError extends ApiError {
+	constructor() {
+		super(401, t('session.expired'), 'SESSION_ENDED');
 	}
 }
 
@@ -102,6 +111,8 @@ export async function apiFetch<T>(
 	_isNetworkRetry = false
 ): Promise<T> {
 	await authReady;
+	// Only a request that carried a session can end one (STO-164).
+	const sentToken = !!authToken;
 
 	// options first, so its headers merge instead of replacing Authorization.
 	const init: RequestInit = {
@@ -123,21 +134,24 @@ export async function apiFetch<T>(
 		throw err;
 	}
 
-	if (res.status === 401 && !_isAuthRetry) {
-		const body = await res
-			.clone()
-			.json()
-			.catch(() => null);
-		if (body?.code === 'TOKEN_EXPIRED') {
-			const refreshed = await tryRefresh();
-			if (refreshed) {
-				setAuthToken(refreshed.accessToken);
-				setRefreshToken(refreshed.refreshToken);
-				triggerTokensRefreshed(refreshed);
-				return apiFetch<T>(path, options, true, _isNetworkRetry);
+	if (res.status === 401 && sentToken) {
+		if (!_isAuthRetry) {
+			const body = await res
+				.clone()
+				.json()
+				.catch(() => null);
+			if (body?.code === 'TOKEN_EXPIRED') {
+				const refreshed = await tryRefresh();
+				if (refreshed) {
+					setAuthToken(refreshed.accessToken);
+					setRefreshToken(refreshed.refreshToken);
+					triggerTokensRefreshed(refreshed);
+					return apiFetch<T>(path, options, true, _isNetworkRetry);
+				}
 			}
 		}
 		triggerForceLogout();
+		throw new SessionEndedError();
 	}
 
 	if (!res.ok) {
