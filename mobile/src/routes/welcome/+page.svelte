@@ -7,7 +7,15 @@
 	import { errorText } from '$lib/i18n/apiError';
 	import type { User } from '$lib/types/user';
 	import { ApiError } from '$lib/api/client';
-	import { isEmail, isStrongPassword, isCode, focusFirstInvalid, type FieldErrors } from '$lib/utils/authValidation';
+	import {
+		isEmail,
+		isStrongPassword,
+		isCode,
+		focusFirstInvalid,
+		USERNAME_MAX,
+		PASSWORD_MAX,
+		type FieldErrors
+	} from '$lib/utils/authValidation';
 
 	function postAuthRedirect(user: User) {
 		if (user.mustResetPassword) return goto('/forgot-password?required=1');
@@ -91,9 +99,11 @@
 		event.preventDefault();
 		const next: FieldErrors = {};
 		if (!username.trim()) next.username = 'authForm.usernameRequired';
+		else if (username.trim().length > USERNAME_MAX) next.username = 'authForm.usernameTooLong';
 		if (!email.trim()) next.email = 'authForm.emailRequired';
 		else if (!isEmail(email)) next.email = 'authForm.emailInvalid';
 		if (!registerPassword) next.password = 'authForm.passwordRequired';
+		else if (registerPassword.length > PASSWORD_MAX) next.password = 'authForm.passwordTooLong';
 		else if (!isStrongPassword(registerPassword)) next.password = 'errors.WEAK_PASSWORD';
 		registerErrors = next;
 		if (Object.keys(next).length) return focusFirstInvalid(registerForm);
@@ -164,6 +174,7 @@
 				<input
 					type="text"
 					bind:value={identifier}
+					maxlength="254"
 					oninput={() => (loginErrors = clearError(loginErrors, 'identifier'))}
 					required
 					aria-invalid={!!loginErrors.identifier}
@@ -176,6 +187,7 @@
 				<input
 					type="password"
 					bind:value={loginPassword}
+					maxlength={PASSWORD_MAX}
 					oninput={() => (loginErrors = clearError(loginErrors, 'password'))}
 					required
 					aria-invalid={!!loginErrors.password}

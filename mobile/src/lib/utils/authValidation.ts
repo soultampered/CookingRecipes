@@ -7,10 +7,13 @@ import type { TranslationKey } from '$lib/i18n/translations';
 export type FieldErrors = Record<string, TranslationKey>;
 
 const PASSWORD_RE = new RegExp(`^${PASSWORD_PATTERN}$`);
-// Loose on purpose: catches typos like a missing @; the server has the final say.
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Same limits as api/src/schemas/auth.schema.ts; anything past them is a vague 400.
+export const USERNAME_MAX = 64;
+export const PASSWORD_MAX = 72;
+// zod's email regex (registerSchema uses z.email()), so a typo like "a@b..com" is caught here.
+const EMAIL_RE = /^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$/;
 
-export const isEmail = (v: string) => EMAIL_RE.test(v.trim());
+export const isEmail = (v: string) => v.trim().length <= 254 && EMAIL_RE.test(v.trim());
 export const isStrongPassword = (v: string) => PASSWORD_RE.test(v);
 export const isCode = (v: string) => /^\d{6}$/.test(v.trim());
 

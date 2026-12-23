@@ -8,6 +8,8 @@ export const translations = {
 		// STO-160: inline auth form messages.
 		'authForm.identifierRequired': 'Enter your username or email.',
 		'authForm.usernameRequired': 'Enter a username.',
+		'authForm.usernameTooLong': 'Use 64 characters or fewer.',
+		'authForm.passwordTooLong': 'Use 72 characters or fewer.',
 		'authForm.emailRequired': 'Enter your email.',
 		'authForm.emailInvalid': 'Enter a valid email address.',
 		'authForm.passwordRequired': 'Enter your password.',
@@ -662,6 +664,8 @@ export const translations = {
 	fr: {
 		'authForm.identifierRequired': "Entrez votre nom d'utilisateur ou votre courriel.",
 		'authForm.usernameRequired': "Entrez un nom d'utilisateur.",
+		'authForm.usernameTooLong': 'Utilisez 64 caractères ou moins.',
+		'authForm.passwordTooLong': 'Utilisez 72 caractères ou moins.',
 		'authForm.emailRequired': 'Entrez votre courriel.',
 		'authForm.emailInvalid': 'Entrez une adresse courriel valide.',
 		'authForm.passwordRequired': 'Entrez votre mot de passe.',

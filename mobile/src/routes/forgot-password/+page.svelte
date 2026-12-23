@@ -7,7 +7,7 @@
 	import { ApiError } from '$lib/api/client';
 	import { t } from '$lib/i18n/index.svelte';
 	import { errorText } from '$lib/i18n/apiError';
-	import { isStrongPassword, isCode, focusFirstInvalid, type FieldErrors } from '$lib/utils/authValidation';
+	import { isStrongPassword, isCode, focusFirstInvalid, PASSWORD_MAX, type FieldErrors } from '$lib/utils/authValidation';
 
 	let required = $derived(page.url.searchParams.get('required') === '1');
 
@@ -78,6 +78,7 @@
 		const next: FieldErrors = {};
 		if (!isCode(code)) next.code = 'authForm.codeInvalid';
 		if (!newPassword) next.password = 'authForm.passwordRequired';
+		else if (newPassword.length > PASSWORD_MAX) next.password = 'authForm.passwordTooLong';
 		else if (!isStrongPassword(newPassword)) next.password = 'errors.WEAK_PASSWORD';
 		resetErrors = next;
 		if (Object.keys(next).length) return focusFirstInvalid(resetForm);
@@ -133,6 +134,7 @@
 				<input
 					type="text"
 					bind:value={identifier}
+					maxlength="254"
 					oninput={() => (requestErrors = {})}
 					required
 					aria-invalid={!!requestErrors.identifier}
