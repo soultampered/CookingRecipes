@@ -6,6 +6,7 @@
 	import { toast } from '$lib/state/toast.svelte';
 	import { ApiError } from '$lib/api/client';
 	import { t } from '$lib/i18n/index.svelte';
+	import LanguageSwitch from '$lib/components/LanguageSwitch.svelte';
 	import { errorText } from '$lib/i18n/apiError';
 	import { isStrongPassword, isCode, focusFirstInvalid, PASSWORD_MAX, type FieldErrors } from '$lib/utils/authValidation';
 
@@ -118,6 +119,7 @@
 </script>
 
 <div class="forgot">
+	<LanguageSwitch />
 	<h1>{t('forgotPassword.title')}</h1>
 
 	{#if required}
