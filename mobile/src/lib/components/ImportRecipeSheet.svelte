@@ -4,6 +4,7 @@
 	import { ApiError } from '$lib/api/client';
 	import { toast } from '$lib/state/toast.svelte';
 	import { t } from '$lib/i18n/index.svelte';
+	import { importSummary } from '$lib/state/importSummary.svelte';
 
 	// Paste a link → import → review in the editor.
 	let { onClose }: { onClose: () => void } = $props();
@@ -16,12 +17,11 @@
 		try {
 			const result = await importRecipe(url.trim());
 			await invalidate('app:recipes');
-			toast.push(
-				result.createdInventoryNames.length
-					? `${t('import.done')} · ${t('import.createdItems', { count: result.createdInventoryNames.length })}`
-					: t('import.done'),
-				'info'
-			);
+			// The editor shows what was added (and what wasn't); see ImportSummary.
+			const created = result.createdInventory ?? [];
+			const notAdded = result.notAdded ?? [];
+			importSummary.current = created.length || notAdded.length ? { recipeId: result.recipe._id, created, notAdded } : null;
+			toast.push(t('import.done'), 'info');
 			onClose();
 			await goto(`/recipes/${result.recipe._id}/edit`);
 		} catch (err) {

@@ -54,7 +54,7 @@
 		: inventoryItems.length
 			? [{ inventoryItemId: inventoryItems[0]._id, quantity: 1, unit: inventoryItems[0].unit }]
 			: [];
-	const initialSnapshot = JSON.stringify({
+	let initialSnapshot = $state(JSON.stringify({
 		title: initialTitle,
 		description: initialDescription,
 		author: initialAuthor,
@@ -67,7 +67,16 @@
 		tags: initialTags,
 		nutrition: initialNutrition,
 		photoId: initial?.photoId ?? null
-	});
+	}));
+
+	// STO-154: the import summary removed this item on the server; follow it here without
+	// it counting as an unsaved edit.
+	export function dropIngredientsFor(inventoryItemId: string) {
+		ingredients = ingredients.filter((i) => i.inventoryItemId !== inventoryItemId);
+		const base = JSON.parse(initialSnapshot);
+		base.ingredients = base.ingredients.filter((i: RecipeIngredient) => i.inventoryItemId !== inventoryItemId);
+		initialSnapshot = JSON.stringify(base);
+	}
 
 	let title = $state(initialTitle);
 	let description = $state(initialDescription);

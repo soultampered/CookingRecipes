@@ -5,6 +5,9 @@
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 	import { unsavedChangesGuard } from '$lib/utils/unsavedChangesGuard.svelte';
 	import { updateRecipe } from '$lib/api/recipes';
+	import { deleteInventoryItem } from '$lib/api/inventory';
+	import ImportSummary from '$lib/components/ImportSummary.svelte';
+	import { importSummary } from '$lib/state/importSummary.svelte';
 	import { ApiError } from '$lib/api/client';
 	import { toast } from '$lib/state/toast.svelte';
 	import { t } from '$lib/i18n/index.svelte';
@@ -17,6 +20,28 @@
 	// Saved on the history entry, not the recipe.
 	let editNote = $state('');
 	const leaveGuard = unsavedChangesGuard(() => dirty);
+
+	// STO-154: right after an import, optionally undo any new inventory item it made.
+	let form = $state<ReturnType<typeof RecipeForm>>();
+	let summary = $derived(importSummary.current?.recipeId === data.recipe._id ? importSummary.current : null);
+	let removedIds = $state<string[]>([]);
+	let inventoryItems = $derived(data.inventoryItems.filter((i) => !removedIds.includes(i._id)));
+
+	async function removeImported(item: { _id: string; name: string }) {
+		try {
+			// Drop its lines from the saved recipe first, so nothing points at a deleted item.
+			const gone = [...removedIds, item._id];
+			await updateRecipe(data.recipe._id, { ingredients: data.recipe.ingredients.filter((i) => !gone.includes(i.inventoryItemId)) });
+			removedIds = gone;
+			form?.dropIngredientsFor(item._id);
+			if (importSummary.current) {
+				importSummary.current = { ...importSummary.current, created: importSummary.current.created.filter((c) => c._id !== item._id) };
+			}
+			await deleteInventoryItem(item._id);
+		} catch (err) {
+			toast.push(err instanceof ApiError ? err.message : t('import.removeError'));
+		}
+	}
 
 	async function handleSubmit(recipe: NewRecipe) {
 		submitting = true;
@@ -46,8 +71,12 @@
 			bind:value={editNote}
 		/>
 	{/if}
+	{#if summary}
+		<ImportSummary {summary} onRemove={removeImported} />
+	{/if}
 	<RecipeForm
-		inventoryItems={data.inventoryItems}
+		bind:this={form}
+		{inventoryItems}
 		initial={data.recipe}
 		submitLabel={t('recipeEdit.saveLabel')}
 		{submitting}

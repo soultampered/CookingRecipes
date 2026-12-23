@@ -134,8 +134,17 @@ async function importImage(userId: string, url: string | undefined, base: URL): 
 
 export interface ImportResult {
     recipe: Recipe;
-    createdInventoryNames: string[];
+    createdInventoryNames: string[]; // kept for older app builds
+    // STO-154: shown after import; each can be removed (deletes the item, drops its lines).
+    createdInventory: { _id: string; name: string }[];
+    // Lines that aren't stockable (other recipes), left out until STO-155.
+    notAdded: string[];
     sourceUrl: string;
+}
+
+// "red onion" → "Red onion" for new inventory items.
+function sentenceCase(name: string): string {
+    return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
 // Whole-word match (optional plural s), longest wins: "unsalted butter" → Butter, not Salt.
@@ -166,22 +175,29 @@ export const recipeImportService = {
             );
         };
 
-        // Unknown ingredients become 0-quantity items (recipes need item refs).
+        // Unknown ingredients become 0-quantity items (recipes need item refs). Matching and
+        // new names use the parser's cleaned name, so prep words never reach inventory.
         const ingredients: RecipeIngredient[] = [];
-        const createdInventoryNames: string[] = [];
-        const createdIds: string[] = [];
+        const created: { _id: string; name: string }[] = [];
+        const notAdded: string[] = [];
         for (const line of asArray(ld.recipeIngredient as string[]).map((l) => decodeEntities(String(l))).filter(Boolean).slice(0, 80)) {
             const parsed = parseIngredient(line);
+            if (parsed.kind === "header") continue;
+            if (parsed.kind === "reference") {
+                notAdded.push(line.trim().slice(0, 200));
+                continue;
+            }
             let stock = findStock(parsed.name);
             if (!stock) {
-                stock = await inventoryService.createInventory({ name: parsed.name, quantity: 0, unit: parsed.unit, userId });
-                byName.set(parsed.name.toLowerCase(), stock);
+                const name = sentenceCase(parsed.name);
+                stock = await inventoryService.createInventory({ name, quantity: 0, unit: parsed.unit, userId });
+                byName.set(name.toLowerCase(), stock);
                 inventory.push(stock);
-                createdInventoryNames.push(parsed.name);
-                createdIds.push(stock._id.toString());
+                created.push({ _id: stock._id.toString(), name });
             }
             ingredients.push({ inventoryItemId: stock._id.toString(), quantity: parsed.quantity, unit: parsed.unit });
         }
+        const createdIds = created.map((c) => c._id);
 
         const nutrition = ld.nutrition as Json | undefined;
         const perServing: Record<string, number> = {};
@@ -218,6 +234,12 @@ export const recipeImportService = {
             await Promise.all(createdIds.map((id) => inventoryService.deleteInventory(id).catch(() => {})));
             throw err;
         });
-        return { recipe, createdInventoryNames, sourceUrl: source.toString() };
+        return {
+            recipe,
+            createdInventoryNames: created.map((c) => c.name),
+            createdInventory: created,
+            notAdded,
+            sourceUrl: source.toString()
+        };
     }
 };

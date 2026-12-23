@@ -85,7 +85,13 @@ export function disableShare(id: string) {
 }
 
 export function importRecipe(url: string) {
-	return apiFetch<{ recipe: Recipe; createdInventoryNames: string[]; sourceUrl: string }>('/recipes/import', {
+	return apiFetch<{
+		recipe: Recipe;
+		createdInventoryNames: string[];
+		createdInventory?: { _id: string; name: string }[];
+		notAdded?: string[];
+		sourceUrl: string;
+	}>('/recipes/import', {
 		method: 'POST',
 		body: JSON.stringify({ url })
 	});

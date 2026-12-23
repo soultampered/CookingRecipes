@@ -21,10 +21,30 @@ const UNIT_WORDS: [RegExp, Unit][] = [
     [/^(pieces?|pcs?|whole|cloves?|slices?|cans?|eggs?)$/, "pcs"]
 ];
 
+// STO-154: words describing how an ingredient is prepared, not what it is. Stripped from
+// the front of the name into `note`. Product-defining words (ground, dried, smoked, canned,
+// frozen, colours) are deliberately absent so "ground beef" / "red onion" stay whole.
+const DESCRIPTORS = new Set([
+    "finely", "roughly", "thinly", "freshly", "lightly", "coarsely", "very",
+    "chopped", "diced", "minced", "sliced", "shredded", "grated", "crushed", "julienned", "cubed",
+    "peeled", "seeded", "cored", "halved", "quartered", "trimmed", "softened", "melted", "beaten",
+    "packed", "sifted", "toasted", "cooked", "cooled",
+    "large", "medium", "small",
+    "fresh", "ripe", "room-temperature"
+]);
+
+// "1 recipe chipotle chicken", "2 batches pizza dough": another recipe, not something you stock.
+const REFERENCE_UNITS = /^(recipes?|batch(es)?|portions?)$/i;
+const REFERENCE_HINT = /\b(see recipe|see (above|below)|recipe (follows|above|below))\b/i;
+
+export type IngredientKind = "item" | "reference" | "header";
+
 export interface ParsedIngredient {
     quantity: number;
     unit: Unit;
     name: string;
+    note?: string;
+    kind: IngredientKind;
 }
 
 function parseNumber(token: string): number | null {
@@ -39,9 +59,37 @@ function parseNumber(token: string): number | null {
     return Number.isFinite(n) ? n : null;
 }
 
+// "finely chopped red onion" → { name: "red onion", lead: "finely chopped" }; keeps the
+// original if nothing would be left.
+function stripDescriptors(name: string): { name: string; lead?: string } {
+    const words = name.split(" ");
+    let i = 0;
+    while (i < words.length - 1) {
+        const w = words[i].toLowerCase().replace(/,$/, "");
+        if (DESCRIPTORS.has(w)) i++;
+        else if (w === "and" && i > 0 && DESCRIPTORS.has(words[i + 1]?.toLowerCase())) i++;
+        else break;
+    }
+    if (i === 0) return { name };
+    return { name: words.slice(i).join(" "), lead: words.slice(0, i).join(" ").replace(/,/g, "") };
+}
+
+function joinNotes(...notes: (string | undefined)[]): string | undefined {
+    const parts = notes.map((n) => n?.trim()).filter((n): n is string => !!n);
+    return parts.length ? parts.join(", ").slice(0, 200) : undefined;
+}
+
 export function parseIngredient(line: string): ParsedIngredient {
-    const clean = line.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
+    const raw = line.replace(/\s+/g, " ").trim();
+    const isReferenceHint = REFERENCE_HINT.test(raw);
+    const clean = raw.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
     const tokens = clean.split(" ");
+
+    // "For the dressing:" — a section label, not an ingredient.
+    if (parseNumber(tokens[0]) === null && (/:$/.test(clean) || /^for the\b/i.test(clean))) {
+        return { quantity: 0, unit: "pcs", name: clean.replace(/:$/, "").slice(0, 200), kind: "header" };
+    }
+
     let quantity = 0;
     let i = 0;
     while (i < tokens.length) {
@@ -51,6 +99,7 @@ export function parseIngredient(line: string): ParsedIngredient {
         i++;
     }
     let unit: Unit = "pcs";
+    let kind: IngredientKind = isReferenceHint ? "reference" : "item";
     if (i < tokens.length) {
         const word = tokens[i].replace(/[.,]$/, "");
         const match = UNIT_WORDS.find(([re]) => re.test(word) || re.test(word.toLowerCase()));
@@ -58,9 +107,26 @@ export function parseIngredient(line: string): ParsedIngredient {
             unit = match[1];
             // keep "eggs" as the name when it's the only noun ("2 eggs")
             if (!(match[1] === "pcs" && i === tokens.length - 1)) i++;
+        } else if (REFERENCE_UNITS.test(word) && i < tokens.length - 1) {
+            kind = "reference";
+            i++;
         }
     }
-    let name = tokens.slice(i).join(" ").replace(/^of\s+/i, "");
-    name = name.split(/,|;| - /)[0].trim() || clean;
-    return { quantity: quantity || 1, unit, name: name.slice(0, 200) };
+    let rest = tokens.slice(i).join(" ").replace(/^of\s+/i, "");
+    let toTaste: string | undefined;
+    if (/,?\s*to taste\b/i.test(rest)) {
+        toTaste = "to taste";
+        rest = rest.replace(/,?\s*to taste\b/i, "").trim();
+    }
+    const [head, ...tail] = rest.split(/,|;| - /);
+    const stripped = stripDescriptors(head.trim() || clean);
+    let name = stripped.name;
+    if (kind === "reference") name = name.replace(/^homemade\s+/i, "");
+    return {
+        quantity: quantity || 1,
+        unit,
+        name: name.slice(0, 200),
+        note: joinNotes(stripped.lead, tail.join(",").trim() || undefined, toTaste),
+        kind
+    };
 }
