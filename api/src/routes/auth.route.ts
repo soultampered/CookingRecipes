@@ -144,7 +144,11 @@ authRoute.post("/reset-password", passwordResetLimiter, validateJson(resetPasswo
         if ((err as Error).message === "WEAK_PASSWORD") {
             return c.json({ error: "Password must be at least 8 characters and include a letter and a number" }, 400);
         }
-        return c.json({ error: "Invalid or expired code" }, 400);
+        // One response for wrong, expired, used-up and unknown-account codes (STO-48), worded as guidance.
+        return c.json({
+            error: "That code didn't work. Codes expire after 10 minutes and stop working after 5 tries. Request a new one below.",
+            code: "INVALID_RESET"
+        }, 400);
     }
 });
 
