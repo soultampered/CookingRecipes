@@ -557,6 +557,8 @@
 	}
 	.instruction-row.editing textarea {
 		pointer-events: none;
+		/* dragToReorder assumes equal rows: back to a fixed two lines while reordering. */
+		field-sizing: fixed;
 	}
 	.instruction-row.editing {
 		cursor: grab;
