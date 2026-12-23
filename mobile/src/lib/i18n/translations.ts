@@ -1208,7 +1208,7 @@ export const translations = {
 		'verifyEmail.resend': 'Renvoyer le code',
 		'verifyEmail.resendCooldown': 'Renvoyer le code ({seconds}s)',
 		'verifyEmail.backToLogin': 'Retour à la connexion',
-		'verifyEmail.errorVerify': 'Code de vérification incorrect',
+		'verifyEmail.errorVerify': 'Impossible de vérifier le code',
 		'verifyEmail.codeSent': 'Nouveau code envoyé',
 		'verifyEmail.errorResend': "Impossible de renvoyer le code",
 
