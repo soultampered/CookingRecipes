@@ -207,6 +207,7 @@
 				<div
 					class="recipe-drag-row"
 					class:dragging={drag.isDragging(recipe._id)}
+					class:reorderable={editing}
 					use:registerRecipeRef={recipe._id}
 					style:transform={`translateY(${drag.offsetFor(
 						recipe._id,

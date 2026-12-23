@@ -383,6 +383,7 @@
 			class="instruction-row"
 			class:editing={reorderingSteps}
 			class:dragging={instructionDrag.isDragging(row.id)}
+			class:reorderable={reorderingSteps}
 			use:registerInstructionRef={row.id}
 			style:transform={`translateY(${instructionDrag.offsetFor(
 				row.id,

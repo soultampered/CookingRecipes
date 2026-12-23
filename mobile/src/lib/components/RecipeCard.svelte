@@ -117,7 +117,7 @@
 			class:editing
 			href={`/recipes/${recipe._id}`}
 			style:transform={`translateX(${swipe.offsetFor(swipeId)}px)`}
-			style:touch-action={dragging ? 'none' : 'pan-y'}
+			style:touch-action="pan-y"
 			onpointerdown={(e) => (onCardPointerDown ? onCardPointerDown(e) : swipe.onPointerDown(e, swipeId))}
 			onpointermove={(e) => (onCardPointerMove ? onCardPointerMove(e) : swipe.onPointerMove(e, swipeId))}
 			onpointerup={() => (onCardPointerUp ? onCardPointerUp() : swipe.onPointerUp(swipeId))}

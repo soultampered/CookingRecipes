@@ -215,6 +215,7 @@
 				<div
 					class="item-drag-row"
 					class:dragging={drag.isDragging(item._id)}
+					class:reorderable={editing}
 					use:registerItemRef={item._id}
 					style:transform={`translateY(${drag.offsetFor(
 						item._id,
