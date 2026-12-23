@@ -157,11 +157,11 @@
 		{/if}
 	{/if}
 
-	{#if shortIndexes.length > 0}
-		<p class="warning">{t('prepareSheet.shortWarning')}</p>
-	{/if}
-
 	{#snippet footer()}
+		<!-- Next to the disabled Confirm, not at the end of a long list. -->
+		{#if shortIndexes.length > 0}
+			<p class="warning">{t('prepareSheet.shortWarning')}</p>
+		{/if}
 		<div class="actions">
 			<button type="button" class="outline" onclick={onClose} disabled={submitting}>{t('common.cancel')}</button>
 			<button type="button" class="primary" onclick={confirm} disabled={submitting || shortIndexes.length > 0}>
@@ -256,7 +256,7 @@
 		font: inherit;
 	}
 	.warning {
-		margin: 0;
+		margin: 0 0 0.6rem;
 		font-size: var(--text-sm);
 		color: var(--bad);
 	}
