@@ -13,6 +13,7 @@ export const translations = {
 		'nav.account': 'Account',
 
 		'common.cancel': 'Cancel',
+		'common.clearSearch': 'Clear search',
 		'common.save': 'Save',
 		'common.saving': 'Saving…',
 		'common.adding': 'Adding…',
@@ -644,6 +645,7 @@ export const translations = {
 		'nav.account': 'Compte',
 
 		'common.cancel': 'Annuler',
+		'common.clearSearch': 'Effacer la recherche',
 		'common.save': 'Enregistrer',
 		'common.saving': 'Enregistrement…',
 		'common.adding': 'Ajout…',
