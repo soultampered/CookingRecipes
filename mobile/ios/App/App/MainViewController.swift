@@ -8,5 +8,7 @@ import UIKit
 class MainViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         webView?.allowsBackForwardNavigationGestures = true
+        // STO-148: local plugin, not an npm package, so register it by hand.
+        bridge?.registerPluginInstance(RecipePrintPlugin())
     }
 }
