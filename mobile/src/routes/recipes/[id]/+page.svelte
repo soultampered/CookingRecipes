@@ -61,12 +61,17 @@
 	let swipeStartX = 0;
 	let swipeStartY = 0;
 
+	// The action row scrolls sideways itself (STO-149); a swipe there isn't prev/next.
+	let swipeOnActions = false;
+
 	function onSwipeStart(e: PointerEvent) {
 		swipeStartX = e.clientX;
 		swipeStartY = e.clientY;
+		swipeOnActions = e.target instanceof Element && !!e.target.closest('.header-actions');
 	}
 
 	function onSwipeEnd(e: PointerEvent) {
+		if (swipeOnActions) return;
 		const dx = e.clientX - swipeStartX;
 		const dy = e.clientY - swipeStartY;
 		if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
@@ -299,7 +304,7 @@
 		<img class="hero" src={photoUrl(data.recipe.photoId)} alt={t('photo.alt', { name: data.recipe.title })} />
 	{/if}
 	<div class="header">
-		<div>
+		<div class="header-main">
 			<h1>{data.recipe.title}</h1>
 			<div class="meta">
 				<span class="pill pill-{data.recipe.difficulty}">{tRaw('difficulty', data.recipe.difficulty)}</span>
@@ -312,20 +317,17 @@
 				<span class="shared-by">👪 {t('recipeDetail.sharedBy', { name: sharedBy ?? '…' })}</span>
 			{/if}
 		</div>
+		<!-- One row under the title, Edit first; scrolls sideways when it doesn't fit (STO-149). -->
 		<div class="header-actions">
+			{#if isOwner && writes.allowed}<a href={`/recipes/${data.recipe._id}/edit`} class="btn-outline">{t('recipeDetail.edit')}</a>{/if}
 			{#if features.has('print')}<button type="button" class="btn-outline" onclick={handlePrint}>{t('recipeDetail.print')}</button>{/if}
-			{#if isOwner}
-			{#if features.has('versionHistory')}<a href={`/recipes/${data.recipe._id}/history`} class="btn-outline">{t('recipeDetail.history')}</a>{/if}
-			{/if}
+			{#if isOwner && features.has('versionHistory')}<a href={`/recipes/${data.recipe._id}/history`} class="btn-outline">{t('recipeDetail.history')}</a>{/if}
 			{#if writes.allowed && features.has('mealPlan')}<button type="button" class="btn-outline" onclick={() => (showPlan = true)}>{t('mealPlan.plan')}</button>{/if}
 			{#if writes.allowed && features.has('collections')}<button type="button" class="btn-outline" onclick={() => (showCollections = true)}>{t('collections.add')}</button>{/if}
-			{#if isOwner && writes.allowed}
-				{#if features.has('shareLinks')}
-					<button type="button" class="btn-outline" class:shared={!!data.recipe.shareToken} onclick={() => (showShare = true)}>
-						{t('share.button')}
-					</button>
-				{/if}
-				<a href={`/recipes/${data.recipe._id}/edit`} class="btn-outline">{t('recipeDetail.edit')}</a>
+			{#if isOwner && writes.allowed && features.has('shareLinks')}
+				<button type="button" class="btn-outline" class:shared={!!data.recipe.shareToken} onclick={() => (showShare = true)}>
+					{t('share.button')}
+				</button>
 			{/if}
 		</div>
 	</div>
@@ -620,9 +622,12 @@
 	}
 	.header {
 		display: flex;
-		justify-content: space-between;
-		align-items: flex-start;
-		gap: 0.75rem;
+		flex-direction: column;
+		align-items: stretch;
+		gap: 0.6rem;
+	}
+	.header-main h1 {
+		overflow-wrap: anywhere;
 	}
 	h1 {
 		margin: 0 0 0.2rem;
@@ -738,10 +743,20 @@
 	}
 	.header-actions {
 		display: flex;
-		flex-wrap: wrap;
-		justify-content: flex-end;
 		gap: 0.4rem;
-		flex: 0 1 auto;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scrollbar-width: none;
+		-webkit-overflow-scrolling: touch;
+		/* Run to the screen edges (the .page gutter). */
+		margin-inline: -1.25rem;
+		padding-inline: 1.25rem;
+	}
+	.header-actions::-webkit-scrollbar {
+		display: none;
+	}
+	.header-actions:not(:has(*)) {
+		display: none;
 	}
 	.units-row {
 		display: flex;
