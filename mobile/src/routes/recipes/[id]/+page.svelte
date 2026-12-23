@@ -23,14 +23,15 @@
 
 	const UNIT_SYSTEMS: UnitSystem[] = ['original', 'metric', 'imperial'];
 
-	// Display-only conversion of the scaled amount.
-	function displayAmount(ing: RecipeIngredient): string {
+	// Display-only conversion of the scaled amount. Number and unit render in separate
+	// columns so scaling only changes the number (STO-150).
+	function displayAmount(ing: RecipeIngredient): { amount: string; unit: string } {
 		const quantity = ing.quantity * scale;
-		if (!ing.unit) return formatQuantity(quantity);
+		if (!ing.unit) return { amount: formatQuantity(quantity), unit: '' };
 		const shown = toSystem(quantity, ing.unit, features.has('unitToggle') ? unitSystem.current : 'original');
-		if (shown.unit !== ing.unit) return `${formatApprox(shown.quantity)} ${tRaw('unit', shown.unit)}`;
+		if (shown.unit !== ing.unit) return { amount: formatApprox(shown.quantity), unit: tRaw('unit', shown.unit) };
 		const tidy = tidyUnit(shown.quantity, shown.unit);
-		return `${formatQuantity(tidy.quantity)} ${tRaw('unit', tidy.unit)}`;
+		return { amount: formatQuantity(tidy.quantity), unit: tRaw('unit', tidy.unit) };
 	}
 	import { listShoppingLists, addItem } from '$lib/api/shoppingLists';
 	import { ApiError } from '$lib/api/client';
@@ -412,6 +413,7 @@
 	</div>
 	<div class="ingredients">
 		{#each data.recipe.ingredients as ingredient, i}
+			{@const shown = displayAmount(ingredient)}
 			<button
 				type="button"
 				class="ingredient-row"
@@ -420,16 +422,15 @@
 			>
 				<span class="ingredient-check" aria-hidden="true">{gathered.has(i) ? '✓' : ''}</span>
 				<span class="ingredient-text">{inventoryName(ingredient.inventoryItemId)}</span>
-				<span class="qty" class:qty-short={shortBy(ingredient) > 0}>
-					{displayAmount(ingredient)}
-					{#if shortBy(ingredient) > 0}
-						<span class="short-note">
-							{t('recipeDetail.shortBy', {
-								amount: `${formatQuantity(shortBy(ingredient))} ${tRaw('unit', data.inventory[ingredient.inventoryItemId]?.unit ?? ingredient.unit ?? 'pcs')}`
-							})}
-						</span>
-					{/if}
-				</span>
+				<span class="qty qty-amount" class:qty-short={shortBy(ingredient) > 0}>{shown.amount}</span>
+				<span class="qty qty-unit" class:qty-short={shortBy(ingredient) > 0}>{shown.unit}</span>
+				{#if shortBy(ingredient) > 0}
+					<span class="short-note">
+						{t('recipeDetail.shortBy', {
+							amount: `${formatQuantity(shortBy(ingredient))} ${tRaw('unit', data.inventory[ingredient.inventoryItemId]?.unit ?? ingredient.unit ?? 'pcs')}`
+						})}
+					</span>
+				{/if}
 			</button>
 		{/each}
 	</div>
@@ -672,14 +673,18 @@
 		font-variant-numeric: tabular-nums;
 		text-transform: none;
 	}
+	/* STO-150: shared columns (check | name | amount | unit), so scaling changes only the
+	   amount text and names keep their wrap width. */
 	.ingredients {
-		display: flex;
-		flex-direction: column;
+		display: grid;
+		grid-template-columns: 1.2rem minmax(0, 1fr) minmax(5ch, max-content) max-content;
+		column-gap: 0.5rem;
 	}
 	.ingredient-row {
-		display: flex;
+		display: grid;
+		grid-column: 1 / -1;
+		grid-template-columns: subgrid;
 		align-items: center;
-		gap: 0.5rem;
 		width: 100%;
 		border: none;
 		background: none;
@@ -803,10 +808,11 @@
 		cursor: pointer;
 	}
 	.scale-value {
-		min-width: 2.5rem;
+		min-width: 5ch;
 		text-align: center;
 		font-weight: 600;
 		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
 	}
 	.scale-reset {
 		border: none;
@@ -821,11 +827,24 @@
 		color: var(--bad);
 	}
 	.short-note {
-		display: block;
+		grid-column: 3 / -1;
+		text-align: end;
 		font-size: var(--text-xs);
+		color: var(--bad);
 	}
 	.qty {
 		color: var(--ink-soft);
+		white-space: nowrap;
+	}
+	.qty-amount {
+		text-align: end;
+		font-variant-numeric: tabular-nums lining-nums;
+	}
+	/* Older WebViews without subgrid: fixed-width cells per row. */
+	@supports not (grid-template-columns: subgrid) {
+		.ingredient-row {
+			grid-template-columns: 1.2rem minmax(0, 1fr) 5ch 4.5em;
+		}
 	}
 	.instructions {
 		padding-left: 1.1rem;

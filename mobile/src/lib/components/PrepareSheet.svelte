@@ -241,6 +241,7 @@
 		gap: 0.35rem;
 		font-size: var(--text-sm);
 		flex: 0 0 auto;
+		white-space: nowrap;
 	}
 	.amount input {
 		width: 5rem;
@@ -251,6 +252,7 @@
 		color: var(--ink);
 		font: inherit;
 		text-align: right;
+		font-variant-numeric: tabular-nums lining-nums;
 	}
 	li.short .amount input {
 		border-color: var(--bad);
