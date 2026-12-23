@@ -5,6 +5,13 @@
 // label is translated, the stored value never changes.
 export const translations = {
 	en: {
+		// STO-160: inline auth form messages.
+		'authForm.identifierRequired': 'Enter your username or email.',
+		'authForm.usernameRequired': 'Enter a username.',
+		'authForm.emailRequired': 'Enter your email.',
+		'authForm.emailInvalid': 'Enter a valid email address.',
+		'authForm.passwordRequired': 'Enter your password.',
+		'authForm.codeInvalid': 'Enter the 6-digit code.',
 		// STO-156: API error codes (see lib/i18n/apiError.ts).
 		'errors.DUPLICATE_NAME': 'That username or email is already in use.',
 		'errors.WEAK_PASSWORD': 'Password must be at least 8 characters and include a letter and a number.',
@@ -653,6 +660,12 @@ export const translations = {
 		'unit.pcs': 'pcs'
 	},
 	fr: {
+		'authForm.identifierRequired': "Entrez votre nom d'utilisateur ou votre courriel.",
+		'authForm.usernameRequired': "Entrez un nom d'utilisateur.",
+		'authForm.emailRequired': 'Entrez votre courriel.',
+		'authForm.emailInvalid': 'Entrez une adresse courriel valide.',
+		'authForm.passwordRequired': 'Entrez votre mot de passe.',
+		'authForm.codeInvalid': 'Entrez le code à 6 chiffres.',
 		'errors.DUPLICATE_NAME': "Ce nom d'utilisateur ou ce courriel est déjà utilisé.",
 		'errors.WEAK_PASSWORD': 'Le mot de passe doit contenir au moins 8 caractères, dont une lettre et un chiffre.',
 		'errors.INVALID_CREDENTIALS': "Nom d'utilisateur, courriel ou mot de passe invalide.",

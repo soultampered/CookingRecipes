@@ -7,7 +7,7 @@
 	import { ApiError } from '$lib/api/client';
 	import { t } from '$lib/i18n/index.svelte';
 	import { errorText } from '$lib/i18n/apiError';
-	import { PASSWORD_PATTERN } from '$lib/passwordPolicy';
+	import { isStrongPassword, isCode, focusFirstInvalid, type FieldErrors } from '$lib/utils/authValidation';
 
 	let required = $derived(page.url.searchParams.get('required') === '1');
 
@@ -19,6 +19,10 @@
 	let code = $state('');
 	let newPassword = $state('');
 	let resetting = $state(false);
+	let requestErrors = $state<FieldErrors>({});
+	let resetErrors = $state<FieldErrors>({});
+	let requestForm = $state<HTMLFormElement>();
+	let resetForm = $state<HTMLFormElement>();
 
 	// Server: codes die after 5 wrong tries; a new code can't be sent within 60s of the last.
 	const MAX_TRIES = 5;
@@ -50,6 +54,8 @@
 
 	async function handleRequest(event: SubmitEvent) {
 		event.preventDefault();
+		requestErrors = identifier.trim() ? {} : { identifier: 'authForm.identifierRequired' };
+		if (requestErrors.identifier) return focusFirstInvalid(requestForm);
 		// The server silently drops a resend inside the cooldown, so go back to the code step instead.
 		if (cooldownRemaining > 0 && identifier.trim().toLowerCase() === sentTo) {
 			stage = 'reset';
@@ -69,6 +75,12 @@
 
 	async function handleReset(event: SubmitEvent) {
 		event.preventDefault();
+		const next: FieldErrors = {};
+		if (!isCode(code)) next.code = 'authForm.codeInvalid';
+		if (!newPassword) next.password = 'authForm.passwordRequired';
+		else if (!isStrongPassword(newPassword)) next.password = 'errors.WEAK_PASSWORD';
+		resetErrors = next;
+		if (Object.keys(next).length) return focusFirstInvalid(resetForm);
 		resetting = true;
 		try {
 			await resetPassword({ identifier, code, newPassword });
@@ -78,6 +90,9 @@
 			if (err instanceof ApiError && err.code === 'INVALID_RESET') {
 				failedTries += 1;
 				toast.push(t(failedTries >= MAX_TRIES ? 'forgotPassword.tooManyTries' : 'forgotPassword.invalidCode'));
+			} else if (err instanceof ApiError && err.code === 'WEAK_PASSWORD') {
+				resetErrors = { password: 'errors.WEAK_PASSWORD' };
+				focusFirstInvalid(resetForm);
 			} else {
 				toast.push(errorText(err, 'forgotPassword.errorReset'));
 			}
@@ -112,10 +127,18 @@
 
 	{#if stage === 'request'}
 		<p class="hint">{t('forgotPassword.requestHint')}</p>
-		<form onsubmit={handleRequest}>
+		<form onsubmit={handleRequest} novalidate bind:this={requestForm}>
 			<label>
 				{t('forgotPassword.identifier')}
-				<input type="text" bind:value={identifier} required />
+				<input
+					type="text"
+					bind:value={identifier}
+					oninput={() => (requestErrors = {})}
+					required
+					aria-invalid={!!requestErrors.identifier}
+					aria-describedby={requestErrors.identifier ? 'identifier-error' : undefined}
+				/>
+				{#if requestErrors.identifier}<span class="field-error" id="identifier-error">{t(requestErrors.identifier)}</span>{/if}
 			</label>
 			<button type="submit" disabled={requesting}>
 				{requesting ? t('forgotPassword.sending') : t('forgotPassword.sendCode')}
@@ -124,7 +147,7 @@
 		<a class="link" href="/welcome">{t('forgotPassword.backToLogin')}</a>
 	{:else}
 		<p class="hint">{t('forgotPassword.resetHint')}</p>
-		<form onsubmit={handleReset}>
+		<form onsubmit={handleReset} novalidate bind:this={resetForm}>
 			<label>
 				{t('forgotPassword.resetCode')}
 				<input
@@ -132,21 +155,35 @@
 					inputmode="numeric"
 					maxlength="6"
 					bind:value={code}
+					oninput={() => {
+						const { code: _, ...rest } = resetErrors;
+						resetErrors = rest;
+					}}
 					autocomplete="one-time-code"
 					required
+					aria-invalid={!!resetErrors.code}
+					aria-describedby={resetErrors.code ? 'code-error' : undefined}
 				/>
+				{#if resetErrors.code}<span class="field-error" id="code-error">{t(resetErrors.code)}</span>{/if}
 			</label>
 			<label>
 				{t('forgotPassword.newPassword')}
 				<input
 					type="password"
 					bind:value={newPassword}
+					oninput={() => {
+						const { password: _, ...rest } = resetErrors;
+						resetErrors = rest;
+					}}
 					required
-					minlength="8"
-					pattern={PASSWORD_PATTERN}
-					title={t('welcome.passwordHint')}
+					aria-invalid={!!resetErrors.password}
+					aria-describedby={resetErrors.password ? 'password-error' : 'password-hint'}
 				/>
-				<small>{t('welcome.passwordHint')}</small>
+				{#if resetErrors.password}
+					<span class="field-error" id="password-error">{t(resetErrors.password)}</span>
+				{:else}
+					<small id="password-hint">{t('welcome.passwordHint')}</small>
+				{/if}
 			</label>
 			<button type="submit" disabled={resetting}>
 				{resetting ? t('forgotPassword.resetting') : t('forgotPassword.resetPassword')}
@@ -206,6 +243,13 @@
 		font-size: 1rem;
 		background: var(--paper-raised);
 		color: var(--ink);
+	}
+	input[aria-invalid='true'] {
+		border-color: var(--bad);
+	}
+	.field-error {
+		color: var(--bad);
+		font-size: 0.78rem;
 	}
 	button[type='submit'] {
 		padding: 0.7rem;
