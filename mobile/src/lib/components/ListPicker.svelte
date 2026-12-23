@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount, onDestroy, tick } from 'svelte';
 	import { listShoppingLists, createShoppingList } from '$lib/api/shoppingLists';
 	import { activePantry } from '$lib/state/activePantry.svelte';
+	import { keyboardInset } from '$lib/state/keyboardInset.svelte';
 	import { ApiError } from '$lib/api/client';
 	import { toast } from '$lib/state/toast.svelte';
 	import { t } from '$lib/i18n/index.svelte';
@@ -27,12 +28,18 @@
 	let showCreate = $state(false);
 	let name = $state('');
 	let nameInput = $state<HTMLInputElement>();
+	let destroyed = false;
+	onDestroy(() => (destroyed = true));
 
 	onMount(async () => {
 		try {
-			lists = await activePantry.load(listShoppingLists);
-			if (lists.length === 0) openCreate(false);
+			const loaded = await activePantry.load(listShoppingLists);
+			if (destroyed) return;
+			lists = loaded;
+			if (loaded.length === 0) openCreate(false);
 		} catch (err) {
+			// Already closed: don't toast or close a picker opened since.
+			if (destroyed) return;
 			toast.push(err instanceof ApiError ? err.message : t('inventory.errorLoadLists'));
 			onClose();
 		}
@@ -83,6 +90,7 @@
 <div
 	class="backdrop"
 	role="presentation"
+	style:padding-bottom="calc(1.25rem + {keyboardInset.current}px)"
 	onclick={onClose}
 	onkeydown={(e) => e.key === 'Escape' && onClose()}
 >
@@ -157,6 +165,7 @@
 	.picker {
 		width: 100%;
 		max-width: 340px;
+		max-height: 100%;
 		background: var(--paper-raised);
 		border: 1px solid var(--line);
 		border-radius: 12px;
@@ -164,6 +173,9 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.75rem;
+	}
+	.picker > :not(.list-options) {
+		flex-shrink: 0;
 	}
 	.picker h2 {
 		margin: 0;
@@ -179,6 +191,9 @@
 		flex-direction: column;
 		gap: 0.4rem;
 		max-height: 50vh;
+		/* Shrinks first so the name field stays above the keyboard. */
+		flex: 0 1 auto;
+		min-height: 0;
 		overflow-y: auto;
 	}
 	.list-option {
