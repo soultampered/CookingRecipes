@@ -154,11 +154,12 @@ authRoute.post("/reset-password", passwordResetLimiter, validateJson(resetPasswo
 
 authRoute.post("/resend-code", authMiddleware, resendCodeLimiter, async (c) => {
     try {
-        await authService.resendCode(c.get("userId"));
-        return c.json({ message: "Verification code sent" }, 200);
+        const resendAvailableAt = await authService.resendCode(c.get("userId"));
+        return c.json({ message: "Verification code sent", resendAvailableAt }, 200);
     } catch (err) {
         if ((err as Error).message === "COOLDOWN_ACTIVE") {
-            return c.json({ error: "Please wait a bit before requesting another code" }, 429);
+            const { retryAfterSeconds } = err as Error & { retryAfterSeconds: number };
+            return c.json({ error: "Please wait a bit before requesting another code", code: "COOLDOWN_ACTIVE", retryAfterSeconds }, 429);
         }
         return c.json({ error: "Failed to resend code" }, 500);
     }

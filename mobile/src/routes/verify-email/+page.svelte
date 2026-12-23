@@ -7,11 +7,6 @@
 	import { ApiError } from '$lib/api/client';
 	import { t } from '$lib/i18n/index.svelte';
 
-	// Matches the backend's RESEND_COOLDOWN_MS (api/src/services/auth.service.ts). A generic
-	// "wait a bit" toast on a 429 doesn't tell the user how long, and doesn't stop them
-	// immediately re-tapping into the same error — a visible countdown does both.
-	const RESEND_COOLDOWN_SECONDS = 60;
-
 	let code = $state('');
 	let verifying = $state(false);
 	let resending = $state(false);
@@ -28,6 +23,13 @@
 	}
 
 	onDestroy(() => clearInterval(cooldownInterval));
+
+	// The server says when resend opens up (signup and each resend start a cooldown).
+	$effect(() => {
+		const at = session.user?.resendAvailableAt;
+		const seconds = at ? Math.ceil((Date.parse(at) - Date.now()) / 1000) : 0;
+		if (seconds > 0) startCooldown(seconds);
+	});
 
 	async function handleVerify(event: SubmitEvent) {
 		event.preventDefault();
@@ -52,14 +54,15 @@
 		if (cooldownRemaining > 0) return;
 		resending = true;
 		try {
-			await resendCode();
+			const { resendAvailableAt } = await resendCode();
 			toast.push(t('verifyEmail.codeSent'), 'info');
-			startCooldown(RESEND_COOLDOWN_SECONDS);
+			if (session.user) session.setUser({ ...session.user, resendAvailableAt });
 		} catch (err) {
-			// Already on cooldown server-side (429) — sync the UI to match instead of leaving
-			// the button tappable into the same error again.
-			if (err instanceof ApiError && err.status === 429) startCooldown(RESEND_COOLDOWN_SECONDS);
-			toast.push(err instanceof ApiError ? err.message : t('verifyEmail.errorResend'));
+			// 429: sync the countdown to the server's wait. The cooldown one needs no toast.
+			if (err instanceof ApiError && err.retryAfterSeconds) startCooldown(err.retryAfterSeconds);
+			if (!(err instanceof ApiError && err.code === 'COOLDOWN_ACTIVE')) {
+				toast.push(err instanceof ApiError ? err.message : t('verifyEmail.errorResend'));
+			}
 		} finally {
 			resending = false;
 		}

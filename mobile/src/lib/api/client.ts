@@ -4,11 +4,13 @@ import { triggerForceLogout, triggerTokensRefreshed } from '$lib/state/authEvent
 export class ApiError extends Error {
 	status: number;
 	code?: string;
+	retryAfterSeconds?: number;
 
-	constructor(status: number, message: string, code?: string) {
+	constructor(status: number, message: string, code?: string, retryAfterSeconds?: number) {
 		super(message);
 		this.status = status;
 		this.code = code;
+		this.retryAfterSeconds = retryAfterSeconds;
 	}
 }
 
@@ -141,14 +143,16 @@ export async function apiFetch<T>(
 	if (!res.ok) {
 		let message = `Request failed (${res.status})`;
 		let code: string | undefined;
+		let retryAfterSeconds: number | undefined;
 		try {
 			const body = await res.json();
 			if (body?.error) message = body.error;
 			if (typeof body?.code === 'string') code = body.code;
+			if (typeof body?.retryAfterSeconds === 'number') retryAfterSeconds = body.retryAfterSeconds;
 		} catch {
 			// response had no JSON body; fall back to the generic message
 		}
-		throw new ApiError(res.status, message, code);
+		throw new ApiError(res.status, message, code, retryAfterSeconds);
 	}
 
 	if (res.status === 204) return undefined as T;
