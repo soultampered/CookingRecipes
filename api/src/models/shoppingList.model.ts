@@ -63,7 +63,7 @@ export const shoppingListModel = {
         const filter = expectedUpdatedAt ? { _id: new ObjectId(id), updatedAt: expectedUpdatedAt } : { _id: new ObjectId(id) };
         const list = await db.collection<ShoppingList>("shoppingLists").findOneAndUpdate(
             filter,
-            { $set: { ...data, updatedAt: now } },
+            { $set: { ...data, updatedAt: now }, $inc: { rev: 1 } },
             { returnDocument: "after" }
         );
         if (!list && expectedUpdatedAt) {
@@ -74,6 +74,16 @@ export const shoppingListModel = {
             throw new Error(`Shopping list with id "${id}" not found`);
         }
         return list;
+    },
+
+    // Writes items only if no other write landed since `rev` was read; null = lost the race.
+    replaceItems: async (id: string, items: ShoppingList["items"], rev: number): Promise<ShoppingList | null> => {
+        const db = await connectToDatabase();
+        return db.collection<ShoppingList>("shoppingLists").findOneAndUpdate(
+            { _id: new ObjectId(id), rev: rev ? rev : { $exists: false } },
+            { $set: { items, updatedAt: new Date() }, $inc: { rev: 1 } },
+            { returnDocument: "after" }
+        );
     },
 
     delete: async (id: string): Promise<boolean> => {

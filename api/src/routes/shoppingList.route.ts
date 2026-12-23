@@ -14,6 +14,7 @@ import {
     createShoppingListSchema,
     updateShoppingListSchema,
     addShoppingListItemSchema,
+    addShoppingListItemsSchema,
     fromRecipesSchema
 } from "../schemas/shoppingList.schema.js";
 
@@ -160,6 +161,22 @@ shoppingListRoute.post('/:id/items', validateJson(addShoppingListItemSchema), as
             return c.json({ error: 'Shopping list not found' }, 404);
         }
         return c.json({ error: 'Failed to add item' }, 500);
+    }
+});
+
+// Many items in one write (STO-167): parallel single adds raced each other.
+shoppingListRoute.post('/:id/items/bulk', validateJson(addShoppingListItemsSchema), async (c) => {
+    try {
+        const existing = await shoppingListService.getShoppingListById(c.req.param('id'));
+        if (!(await accessService.canAccess(c.get('userId'), existing))) return c.json({ error: 'Forbidden' }, 403);
+        const body = withoutPrices(c.req.valid('json'), c.get('userId'));
+        const updated = await shoppingListService.addItems(c.req.param('id'), body.items);
+        return c.json(updated, 201);
+    } catch (err) {
+        if ((err as Error).message === 'NOT_FOUND') {
+            return c.json({ error: 'Shopping list not found' }, 404);
+        }
+        return c.json({ error: 'Failed to add items' }, 500);
     }
 });
 

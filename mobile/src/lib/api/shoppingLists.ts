@@ -39,6 +39,14 @@ export function addItem(listId: string, item: Omit<ShoppingListItem, '_id'>) {
 	});
 }
 
+// One request for many items; parallel addItem calls used to drop items (STO-167).
+export function addItems(listId: string, items: Omit<ShoppingListItem, '_id'>[]) {
+	return apiFetch<ShoppingList>(`/shopping-lists/${listId}/items/bulk`, {
+		method: 'POST',
+		body: JSON.stringify({ items })
+	});
+}
+
 export function removeItem(listId: string, itemId: string) {
 	return apiFetch<ShoppingList>(`/shopping-lists/${listId}/items/${itemId}`, { method: 'DELETE' });
 }
