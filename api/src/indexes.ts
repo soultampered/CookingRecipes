@@ -1,5 +1,6 @@
 import type { IndexDescription } from "mongodb";
 import { connectToDatabase } from "./mongo.js";
+import { CASE_INSENSITIVE } from "./models/user.model.js";
 
 // Revoked tokens/codes are null, so unique indexes are partial on string type; queries add $type: "string".
 const stringOnly = (field: string) => ({ partialFilterExpression: { [field]: { $type: "string" } } });
@@ -14,7 +15,12 @@ const INDEXES: Record<string, IndexDescription[]> = {
     shoppingLists: [{ key: { userId: 1 } }, { key: { householdId: 1 }, sparse: true }],
     household: [{ key: { memberIds: 1 } }, { key: { inviteCode: 1 }, unique: true, ...stringOnly("inviteCode") }],
     apiToken: [{ key: { tokenHash: 1 }, unique: true }, { key: { userId: 1 } }],
-    user: [{ key: { loginChallenge: 1 }, ...stringOnly("loginChallenge") }, { key: { "refreshTokens.token": 1 } }],
+    user: [
+        { key: { loginChallenge: 1 }, ...stringOnly("loginChallenge") },
+        { key: { "refreshTokens.token": 1 } },
+        { key: { email: 1 }, unique: true, collation: CASE_INSENSITIVE, ...stringOnly("email") },
+        { key: { username: 1 }, unique: true, collation: CASE_INSENSITIVE, ...stringOnly("username") }
+    ],
     preparation: [{ key: { userId: 1, preparedAt: 1 } }],
     priceRecord: [{ key: { userId: 1, itemKey: 1, recordedAt: -1 } }, { key: { userId: 1, source: 1 }, sparse: true }],
     // Idempotency keys for /inventory/adjust only need to outlive a retry.

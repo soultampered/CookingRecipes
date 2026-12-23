@@ -116,7 +116,7 @@
 		<form onsubmit={handleLogin}>
 			<label>
 				{t('welcome.identifier')}
-				<input type="text" bind:value={identifier} required />
+				<input type="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" bind:value={identifier} required />
 			</label>
 			<label>
 				{t('welcome.password')}
@@ -131,11 +131,11 @@
 		<form onsubmit={handleRegister}>
 			<label>
 				{t('welcome.username')}
-				<input type="text" bind:value={username} required />
+				<input type="text" autocapitalize="none" bind:value={username} required />
 			</label>
 			<label>
 				{t('welcome.email')}
-				<input type="email" bind:value={email} required />
+				<input type="email" autocapitalize="none" autocomplete="email" bind:value={email} required />
 			</label>
 			<label>
 				{t('welcome.password')}

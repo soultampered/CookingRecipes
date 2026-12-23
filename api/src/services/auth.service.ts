@@ -127,14 +127,21 @@ export const authService = {
 
         const hashed = await bcrypt.hash(data.password, 10);
         const { code, expiresAt } = generateCode();
-        const created = await userModel.create({
-            ...data,
-            password: hashed,
-            emailVerified: false,
-            verificationCode: code,
-            verificationCodeExpiresAt: expiresAt,
-            mustResetPassword: false
-        });
+        let created: User;
+        try {
+            created = await userModel.create({
+                ...data,
+                password: hashed,
+                emailVerified: false,
+                verificationCode: code,
+                verificationCodeExpiresAt: expiresAt,
+                mustResetPassword: false
+            });
+        } catch (err) {
+            // Lost a race with a same-name signup; the unique indexes caught it.
+            if ((err as { code?: number }).code === 11000) throw new Error("DUPLICATE_NAME");
+            throw err;
+        }
 
         try {
             await emailService.sendVerificationEmail(created.email, code);

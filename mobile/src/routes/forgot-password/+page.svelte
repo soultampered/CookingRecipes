@@ -61,7 +61,7 @@
 		<form onsubmit={handleRequest}>
 			<label>
 				{t('forgotPassword.identifier')}
-				<input type="text" bind:value={identifier} required />
+				<input type="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" bind:value={identifier} required />
 			</label>
 			<button type="submit" disabled={requesting}>
 				{requesting ? t('forgotPassword.sending') : t('forgotPassword.sendCode')}
