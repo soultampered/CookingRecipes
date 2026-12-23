@@ -19,7 +19,7 @@ export class ApiError extends Error {
 // : '...'` pattern already used at every call site surfaces this message for free.
 export class NetworkError extends ApiError {
 	constructor(message = "You're offline. Check your connection and try again.") {
-		super(0, message);
+		super(0, message, 'OFFLINE');
 	}
 }
 
