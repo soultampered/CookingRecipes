@@ -4,6 +4,7 @@
 	import { session } from '$lib/state/session.svelte';
 	import { toast } from '$lib/state/toast.svelte';
 	import { t } from '$lib/i18n/index.svelte';
+	import LanguageSwitch from '$lib/components/LanguageSwitch.svelte';
 	import { errorText } from '$lib/i18n/apiError';
 	import type { User } from '$lib/types/user';
 	import { ApiError } from '$lib/api/client';
@@ -130,6 +131,7 @@
 </script>
 
 <div class="welcome">
+	<LanguageSwitch />
 	<h1>{t('welcome.brand')}</h1>
 
 	<div class="tabs">
