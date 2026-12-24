@@ -54,7 +54,8 @@
 		border: 1px solid var(--line);
 		border-radius: 8px;
 		font: inherit;
-		font-size: var(--search-font-size, var(--text-base));
+		/* 16px floor: iOS zooms into smaller focused fields (STO-144). */
+		font-size: max(16px, var(--search-font-size, var(--text-base)));
 		background: var(--search-bg, var(--paper-raised));
 		color: var(--ink);
 	}
