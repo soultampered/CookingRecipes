@@ -2,7 +2,7 @@
 // - name missing: set it from the linked inventory item, or "Ingredient" if the item is gone
 // - linked item gone: drop inventoryItemId (the line becomes plain text)
 // Dry run by default; pass --apply to write.
-// Usage: npm run db:backfill-ingredient-names [-- --apply]
+// Usage: MONGO_URI=<uri> npx tsx api/src/scripts/backfillIngredientNames.ts [--apply]
 import 'dotenv/config';
 import { MongoClient, ObjectId } from 'mongodb';
 

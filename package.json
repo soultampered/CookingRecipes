@@ -6,8 +6,7 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "test": "vitest run",
-    "db:check-privileges": "tsx api/src/scripts/checkDbPrivileges.ts",
-    "db:backfill-ingredient-names": "tsx api/src/scripts/backfillIngredientNames.ts"
+    "db:check-privileges": "tsx api/src/scripts/checkDbPrivileges.ts"
   },
   "dependencies": {
     "@growthbook/growthbook": "^1.8.0",
