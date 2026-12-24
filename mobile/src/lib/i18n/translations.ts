@@ -5,6 +5,18 @@
 // label is translated, the stored value never changes.
 export const translations = {
 	en: {
+		// STO-156: API error codes (see lib/i18n/apiError.ts).
+		'errors.DUPLICATE_NAME': 'That username or email is already in use.',
+		'errors.WEAK_PASSWORD': 'Password must be at least 8 characters and include a letter and a number.',
+		'errors.INVALID_CREDENTIALS': 'Invalid username/email or password.',
+		'errors.ACCOUNT_LOCKED': 'Too many failed attempts. Please try again later.',
+		'errors.CODE_SEND_FAILED': "Couldn't send your sign-in code. Try again.",
+		'errors.INVALID_CODE': 'Incorrect verification code.',
+		'errors.CODE_EXPIRED': 'This code has expired. Request a new one.',
+		'errors.TOO_MANY_ATTEMPTS': 'Too many incorrect attempts. Request a new code.',
+		'errors.COOLDOWN_ACTIVE': 'Please wait a bit before requesting another code.',
+		'errors.RATE_LIMITED': 'Too many requests. Please try again later.',
+		'errors.OFFLINE': "You're offline. Check your connection and try again.",
 		'web.readOnly': 'The web version is view-only for now. Make changes in the Stokpot app.',
 		'nav.dashboard': 'Dashboard',
 		'nav.recipes': 'Recipes',
@@ -641,6 +653,17 @@ export const translations = {
 		'unit.pcs': 'pcs'
 	},
 	fr: {
+		'errors.DUPLICATE_NAME': "Ce nom d'utilisateur ou ce courriel est déjà utilisé.",
+		'errors.WEAK_PASSWORD': 'Le mot de passe doit contenir au moins 8 caractères, dont une lettre et un chiffre.',
+		'errors.INVALID_CREDENTIALS': "Nom d'utilisateur, courriel ou mot de passe invalide.",
+		'errors.ACCOUNT_LOCKED': 'Trop de tentatives échouées. Réessayez plus tard.',
+		'errors.CODE_SEND_FAILED': "Impossible d'envoyer votre code de connexion. Réessayez.",
+		'errors.INVALID_CODE': 'Code de vérification incorrect.',
+		'errors.CODE_EXPIRED': 'Ce code a expiré. Demandez-en un nouveau.',
+		'errors.TOO_MANY_ATTEMPTS': 'Trop de tentatives incorrectes. Demandez un nouveau code.',
+		'errors.COOLDOWN_ACTIVE': 'Veuillez patienter un peu avant de demander un autre code.',
+		'errors.RATE_LIMITED': 'Trop de requêtes. Réessayez plus tard.',
+		'errors.OFFLINE': 'Vous êtes hors ligne. Vérifiez votre connexion et réessayez.',
 		'web.readOnly': 'La version web est en lecture seule pour l’instant. Faites vos modifications dans l’app Stokpot.',
 		'nav.dashboard': 'Tableau de bord',
 		'nav.recipes': 'Recettes',
@@ -1185,7 +1208,7 @@ export const translations = {
 		'verifyEmail.resend': 'Renvoyer le code',
 		'verifyEmail.resendCooldown': 'Renvoyer le code ({seconds}s)',
 		'verifyEmail.backToLogin': 'Retour à la connexion',
-		'verifyEmail.errorVerify': 'Code de vérification incorrect',
+		'verifyEmail.errorVerify': 'Impossible de vérifier le code',
 		'verifyEmail.codeSent': 'Nouveau code envoyé',
 		'verifyEmail.errorResend': "Impossible de renvoyer le code",
 

@@ -6,6 +6,7 @@
 	import { toast } from '$lib/state/toast.svelte';
 	import { ApiError } from '$lib/api/client';
 	import { t } from '$lib/i18n/index.svelte';
+	import { errorText } from '$lib/i18n/apiError';
 
 	let code = $state('');
 	let verifying = $state(false);
@@ -39,7 +40,7 @@
 			session.setUser(user);
 			await goto('/dashboard');
 		} catch (err) {
-			toast.push(err instanceof ApiError ? err.message : t('verifyEmail.errorVerify'));
+			toast.push(errorText(err, 'verifyEmail.errorVerify'));
 		} finally {
 			verifying = false;
 		}
@@ -61,7 +62,7 @@
 			// 429: sync the countdown to the server's wait. The cooldown one needs no toast.
 			if (err instanceof ApiError && err.retryAfterSeconds) startCooldown(err.retryAfterSeconds);
 			if (!(err instanceof ApiError && err.code === 'COOLDOWN_ACTIVE')) {
-				toast.push(err instanceof ApiError ? err.message : t('verifyEmail.errorResend'));
+				toast.push(errorText(err, 'verifyEmail.errorResend'));
 			}
 		} finally {
 			resending = false;

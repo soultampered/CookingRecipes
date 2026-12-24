@@ -31,10 +31,10 @@ authRoute.post("/register", registerLimiter, validateJson(registerSchema), async
     } catch (err) {
         const message = (err as Error).message;
         if (message === "DUPLICATE_NAME") {
-            return c.json({ error: "Username or email already in use" }, 400);
+            return c.json({ error: "Username or email already in use", code: message }, 400);
         }
         if (message === "WEAK_PASSWORD") {
-            return c.json({ error: "Password must be at least 8 characters and include a letter and a number" }, 400);
+            return c.json({ error: "Password must be at least 8 characters and include a letter and a number", code: message }, 400);
         }
         return c.json({ error: "Failed to register" }, 500);
     }
@@ -48,13 +48,13 @@ authRoute.post("/login", loginLimiter, validateJson(loginSchema), async (c) => {
     } catch (err) {
         const message = (err as Error).message;
         if (message === "INVALID_CREDENTIALS") {
-            return c.json({ error: "Invalid username/email or password" }, 401);
+            return c.json({ error: "Invalid username/email or password", code: message }, 401);
         }
         if (message === "ACCOUNT_LOCKED") {
-            return c.json({ error: "Too many failed attempts, please try again later" }, 423);
+            return c.json({ error: "Too many failed attempts, please try again later", code: message }, 423);
         }
         if (message === "CODE_SEND_FAILED") {
-            return c.json({ error: "Could not send your sign-in code, try again" }, 503);
+            return c.json({ error: "Could not send your sign-in code, try again", code: message }, 503);
         }
         return c.json({ error: "Failed to log in" }, 500);
     }
@@ -115,13 +115,13 @@ authRoute.post("/verify-email", authMiddleware, validateJson(verifyEmailSchema),
     } catch (err) {
         const message = (err as Error).message;
         if (message === "INVALID_CODE") {
-            return c.json({ error: "Incorrect verification code" }, 400);
+            return c.json({ error: "Incorrect verification code", code: message }, 400);
         }
         if (message === "CODE_EXPIRED") {
-            return c.json({ error: "Verification code has expired, request a new one" }, 400);
+            return c.json({ error: "Verification code has expired, request a new one", code: message }, 400);
         }
         if (message === "TOO_MANY_ATTEMPTS") {
-            return c.json({ error: "Too many incorrect attempts, request a new code" }, 429);
+            return c.json({ error: "Too many incorrect attempts, request a new code", code: message }, 429);
         }
         return c.json({ error: "Failed to verify email" }, 500);
     }
@@ -142,7 +142,7 @@ authRoute.post("/reset-password", passwordResetLimiter, validateJson(resetPasswo
         return c.json({ message: "Password reset successful" }, 200);
     } catch (err) {
         if ((err as Error).message === "WEAK_PASSWORD") {
-            return c.json({ error: "Password must be at least 8 characters and include a letter and a number" }, 400);
+            return c.json({ error: "Password must be at least 8 characters and include a letter and a number", code: "WEAK_PASSWORD" }, 400);
         }
         // One response for wrong, expired, used-up and unknown-account codes (STO-48), worded as guidance.
         return c.json({

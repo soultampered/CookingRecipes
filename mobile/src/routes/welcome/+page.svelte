@@ -3,8 +3,8 @@
 	import { login, register, verifyLoginCode } from '$lib/api/auth';
 	import { session } from '$lib/state/session.svelte';
 	import { toast } from '$lib/state/toast.svelte';
-	import { ApiError } from '$lib/api/client';
 	import { t } from '$lib/i18n/index.svelte';
+	import { errorText } from '$lib/i18n/apiError';
 	import type { User } from '$lib/types/user';
 	import { PASSWORD_PATTERN } from '$lib/passwordPolicy';
 
@@ -41,7 +41,7 @@
 			await session.signIn(result);
 			await postAuthRedirect(result.user);
 		} catch (err) {
-			toast.push(err instanceof ApiError ? err.message : t('welcome.errorLogin'));
+			toast.push(errorText(err, 'welcome.errorLogin'));
 		} finally {
 			loggingIn = false;
 		}
@@ -56,7 +56,7 @@
 			await session.signIn(result);
 			await postAuthRedirect(result.user);
 		} catch (err) {
-			toast.push(err instanceof ApiError ? err.message : t('welcome.errorLogin'));
+			toast.push(errorText(err, 'welcome.errorLogin'));
 		} finally {
 			loggingIn = false;
 		}
@@ -70,7 +70,7 @@
 			await session.signIn(result);
 			await postAuthRedirect(result.user);
 		} catch (err) {
-			toast.push(err instanceof ApiError ? err.message : t('welcome.errorRegister'));
+			toast.push(errorText(err, 'welcome.errorRegister'));
 		} finally {
 			registering = false;
 		}

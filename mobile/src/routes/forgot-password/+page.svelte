@@ -6,6 +6,7 @@
 	import { toast } from '$lib/state/toast.svelte';
 	import { ApiError } from '$lib/api/client';
 	import { t } from '$lib/i18n/index.svelte';
+	import { errorText } from '$lib/i18n/apiError';
 	import { PASSWORD_PATTERN } from '$lib/passwordPolicy';
 
 	let required = $derived(page.url.searchParams.get('required') === '1');
@@ -60,7 +61,7 @@
 			codeSent();
 			stage = 'reset';
 		} catch (err) {
-			toast.push(err instanceof ApiError ? err.message : t('forgotPassword.errorRequest'));
+			toast.push(errorText(err, 'forgotPassword.errorRequest'));
 		} finally {
 			requesting = false;
 		}
@@ -78,7 +79,7 @@
 				failedTries += 1;
 				toast.push(t(failedTries >= MAX_TRIES ? 'forgotPassword.tooManyTries' : 'forgotPassword.invalidCode'));
 			} else {
-				toast.push(err instanceof ApiError ? err.message : t('forgotPassword.errorReset'));
+				toast.push(errorText(err, 'forgotPassword.errorReset'));
 			}
 		} finally {
 			resetting = false;
@@ -93,7 +94,7 @@
 			codeSent();
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 429) startCooldown(RESEND_COOLDOWN_SECONDS);
-			toast.push(err instanceof ApiError ? err.message : t('forgotPassword.errorRequest'));
+			toast.push(errorText(err, 'forgotPassword.errorRequest'));
 		} finally {
 			resending = false;
 		}
