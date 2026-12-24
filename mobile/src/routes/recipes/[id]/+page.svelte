@@ -11,7 +11,7 @@
 	import { prepareRecipe } from '$lib/api/recipes';
 	import { features } from '$lib/state/features.svelte';
 	import RecipeRating from '$lib/components/RecipeRating.svelte';
-	import { printOrShareRecipe } from '$lib/utils/printRecipe';
+	import { printRecipe } from '$lib/utils/printRecipe';
 	import { photoUrl } from '$lib/api/client';
 	import CollectionPicker from '$lib/components/CollectionPicker.svelte';
 	import ShareLinkSheet from '$lib/components/ShareLinkSheet.svelte';
@@ -161,13 +161,20 @@
 		}
 	}
 
-	async function handlePrint() {
+	// A double tap would otherwise open two print dialogs.
+	let printing = false;
+
+	async function handlePrint(event: MouseEvent) {
+		if (printing) return;
+		printing = true;
+		const r = (event.currentTarget as HTMLElement).getBoundingClientRect();
 		try {
-			await printOrShareRecipe({
+			await printRecipe({
 				recipe: data.recipe,
 				names: data.inventoryNames,
 				scale,
-				unitLabel: (unit) => tRaw('unit', unit),
+				amount: displayAmount,
+				anchor: { x: r.x, y: r.y, width: r.width, height: r.height },
 				labels: {
 					ingredients: t('recipeDetail.ingredients'),
 					instructions: t('recipeDetail.instructions'),
@@ -175,8 +182,10 @@
 				}
 			});
 		} catch (err) {
-			// Dismissing the share sheet rejects too; only show real failures.
+			// Dismissing the print dialog rejects "cancelled"; only show real failures.
 			if (!/cancel/i.test(String((err as Error)?.message))) toast.push(t('recipeDetail.errorPrint'));
+		} finally {
+			printing = false;
 		}
 	}
 

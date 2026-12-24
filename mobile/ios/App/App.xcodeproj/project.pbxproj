@@ -21,6 +21,7 @@
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		5B9E1A31CC75927A50289DA9 /* ShoppingListWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = E30D254643316165E5597066 /* ShoppingListWidgetBundle.swift */; };
 		F175372B4B6D23508420BC1D /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D45076DC4F6BA54099BF0BB9 /* MainViewController.swift */; };
+		5170AB1E0000000000000148 /* RecipePrintPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5170AB1E0000000000000149 /* RecipePrintPlugin.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -63,6 +64,7 @@
 		7C20A800B85C87945802D9A9 /* ShoppingListWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShoppingListWidget.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 		D45076DC4F6BA54099BF0BB9 /* MainViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MainViewController.swift; path = MainViewController.swift; sourceTree = "<group>"; };
+		5170AB1E0000000000000149 /* RecipePrintPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipePrintPlugin.swift; sourceTree = "<group>"; };
 		E30D254643316165E5597066 /* ShoppingListWidgetBundle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShoppingListWidgetBundle.swift; sourceTree = "<group>"; };
 		FF4D70D063843AF465167D2E /* ShoppingListWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShoppingListWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -139,6 +141,7 @@
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
 				D45076DC4F6BA54099BF0BB9 /* MainViewController.swift */,
+				5170AB1E0000000000000149 /* RecipePrintPlugin.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -262,6 +265,7 @@
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				D3E0C0DE0000000000000010 /* SceneDelegate.swift in Sources */,
 				F175372B4B6D23508420BC1D /* MainViewController.swift in Sources */,
+				5170AB1E0000000000000148 /* RecipePrintPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
