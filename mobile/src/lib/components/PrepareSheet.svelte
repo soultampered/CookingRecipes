@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { features } from '$lib/state/features.svelte';
 	import { untrack } from 'svelte';
-	import { fly, fade } from 'svelte/transition';
+	import BottomSheet from '$lib/components/BottomSheet.svelte';
 	import { prepareRecipe, type PrepareResult } from '$lib/api/recipes';
 	import { ApiError } from '$lib/api/client';
 	import { toast } from '$lib/state/toast.svelte';
@@ -92,16 +92,11 @@
 	}
 </script>
 
-<button
-	type="button"
-	class="backdrop"
-	aria-label={t('common.cancel')}
-	onclick={onClose}
-	transition:fade={{ duration: 150 }}
-></button>
-<div class="sheet" role="dialog" aria-modal="true" transition:fly={{ y: 400, duration: 220 }}>
-	<h2>{t('prepareSheet.title', { title: recipe.title })}</h2>
-	<p class="hint">{t('prepareSheet.hint')}</p>
+<BottomSheet {onClose}>
+	{#snippet header()}
+		<h2>{t('prepareSheet.title', { title: recipe.title })}</h2>
+		<p class="hint">{t('prepareSheet.hint')}</p>
+	{/snippet}
 
 	<ul>
 		{#each recipe.ingredients as ing, i (i)}
@@ -162,43 +157,21 @@
 		{/if}
 	{/if}
 
-	{#if shortIndexes.length > 0}
-		<p class="warning">{t('prepareSheet.shortWarning')}</p>
-	{/if}
-
-	<div class="actions">
-		<button type="button" class="outline" onclick={onClose} disabled={submitting}>{t('common.cancel')}</button>
-		<button type="button" class="primary" onclick={confirm} disabled={submitting || shortIndexes.length > 0}>
-			{submitting ? t('recipeDetail.preparing') : t('prepareSheet.confirm')}
-		</button>
-	</div>
-</div>
+	{#snippet footer()}
+		<!-- Next to the disabled Confirm, not at the end of a long list. -->
+		{#if shortIndexes.length > 0}
+			<p class="warning">{t('prepareSheet.shortWarning')}</p>
+		{/if}
+		<div class="actions">
+			<button type="button" class="outline" onclick={onClose} disabled={submitting}>{t('common.cancel')}</button>
+			<button type="button" class="primary" onclick={confirm} disabled={submitting || shortIndexes.length > 0}>
+				{submitting ? t('recipeDetail.preparing') : t('prepareSheet.confirm')}
+			</button>
+		</div>
+	{/snippet}
+</BottomSheet>
 
 <style>
-	.backdrop {
-		position: fixed;
-		inset: 0;
-		z-index: 90;
-		border: none;
-		background: rgba(0, 0, 0, 0.45);
-	}
-	.sheet {
-		position: fixed;
-		left: 0;
-		right: 0;
-		bottom: 0;
-		z-index: 95;
-		max-height: 85vh;
-		overflow-y: auto;
-		background: var(--paper-raised);
-		border-radius: 16px 16px 0 0;
-		padding: 1.1rem 1.1rem calc(1.1rem + env(safe-area-inset-bottom));
-		display: flex;
-		flex-direction: column;
-		gap: 0.7rem;
-		max-width: 560px;
-		margin: 0 auto;
-	}
 	h2 {
 		margin: 0;
 		font-size: var(--text-lg);
@@ -283,7 +256,7 @@
 		font: inherit;
 	}
 	.warning {
-		margin: 0;
+		margin: 0 0 0.6rem;
 		font-size: var(--text-sm);
 		color: var(--bad);
 	}
