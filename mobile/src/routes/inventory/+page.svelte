@@ -16,6 +16,7 @@
 	import { inventoryOrder } from '$lib/state/inventoryOrder.svelte';
 	import { inventorySortMode, type InventorySortMode } from '$lib/state/inventorySortMode.svelte';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
+	import SearchInput from '$lib/components/SearchInput.svelte';
 	import PullToRefresh from '$lib/components/PullToRefresh.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import EditModeToggle from '$lib/components/EditModeToggle.svelte';
@@ -135,13 +136,9 @@
 	</div>
 
 	<div class="search-row">
-		<input
-			type="search"
-			class="search-input"
-			placeholder={t('inventory.searchPlaceholder')}
-			bind:value={searchQuery}
-			aria-label={t('inventory.searchPlaceholder')}
-		/>
+		<div class="search-input">
+			<SearchInput bind:value={searchQuery} placeholder={t('inventory.searchPlaceholder')} --search-font-size="0.9rem" />
+		</div>
 		<select
 			class="sort-select"
 			value={inventorySortMode.current}
@@ -348,12 +345,6 @@
 	.search-input {
 		flex: 1;
 		min-width: 0;
-		padding: 0.55rem 0.7rem;
-		border: 1px solid var(--line);
-		border-radius: 8px;
-		font-size: 0.9rem;
-		background: var(--paper-raised);
-		color: var(--ink);
 	}
 	.sort-select {
 		flex: 0 0 auto;
