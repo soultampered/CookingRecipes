@@ -69,13 +69,17 @@ authRoute.post("/login/verify", loginLimiter, validateJson(verifyLoginCodeSchema
     } catch (err) {
         const message = (err as Error).message;
         if (message === "CODE_EXPIRED") {
-            return c.json({ error: "Code expired, sign in again" }, 400);
+            return c.json({ error: "Code expired, sign in again", code: message }, 400);
         }
         if (message === "TOO_MANY_ATTEMPTS") {
-            return c.json({ error: "Too many incorrect attempts, sign in again" }, 429);
+            return c.json({ error: "Too many incorrect attempts, sign in again", code: message }, 429);
+        }
+        // Unknown or already-burned challenge. The id is random and only issued after the password step, so this leaks nothing.
+        if (message === "CHALLENGE_GONE") {
+            return c.json({ error: "This sign-in attempt has ended, sign in again", code: message }, 400);
         }
         if (message === "INVALID_CODE") {
-            return c.json({ error: "Incorrect code" }, 400);
+            return c.json({ error: "Incorrect code", code: message }, 400);
         }
         return c.json({ error: "Failed to verify code" }, 500);
     }

@@ -5,6 +5,7 @@
 	import { session } from '$lib/state/session.svelte';
 	import { toast } from '$lib/state/toast.svelte';
 	import { t } from '$lib/i18n/index.svelte';
+	import type { TranslationKey } from '$lib/i18n/translations';
 	import LanguageSwitch from '$lib/components/LanguageSwitch.svelte';
 	import { errorText } from '$lib/i18n/apiError';
 	import type { User } from '$lib/types/user';
@@ -44,6 +45,13 @@
 	// Set with 2FA: shows the code step.
 	let challengeId = $state<string | null>(null);
 	let loginCode = $state('');
+
+	// The server has cancelled the challenge: only a fresh password step can get a new code.
+	const DEAD_CHALLENGE = new Map<string, TranslationKey>([
+		['CODE_EXPIRED', 'welcome.codeExpired'],
+		['TOO_MANY_ATTEMPTS', 'welcome.tooManyCodeTries'],
+		['CHALLENGE_GONE', 'welcome.challengeGone']
+	]);
 
 	let username = $state('');
 	let email = $state('');
@@ -102,7 +110,15 @@
 			await session.signIn(result);
 			await postAuthRedirect(result.user);
 		} catch (err) {
-			toast.push(errorText(err, 'welcome.errorLogin'));
+			const dead = err instanceof ApiError && err.code ? DEAD_CHALLENGE.get(err.code) : undefined;
+			if (dead) {
+				// Back to the password step; identifier and password stay filled in.
+				challengeId = null;
+				loginCode = '';
+				toast.push(t(dead));
+			} else {
+				toast.push(errorText(err, 'welcome.errorLogin'));
+			}
 		} finally {
 			loggingIn = false;
 		}
