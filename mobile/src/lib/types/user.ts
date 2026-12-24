@@ -11,6 +11,8 @@ export interface User {
 	emailVerified: boolean;
 	mustResetPassword: boolean;
 	twoFactorEnabled?: boolean;
+	// Only while unverified and inside the resend cooldown.
+	resendAvailableAt?: string;
 	preferences?: {
 		dietaryRestrictions?: string[];
 		preferredUnits?: 'metric' | 'imperial';
