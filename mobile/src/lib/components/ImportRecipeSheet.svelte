@@ -109,7 +109,8 @@
 		border-radius: 8px;
 		background: var(--paper);
 		color: var(--ink);
-		font-family: inherit;
+		font: inherit;
+		font-size: max(16px, var(--text-base));
 	}
 	.actions {
 		display: flex;

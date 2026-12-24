@@ -39,7 +39,8 @@
 		border: none;
 		background: transparent;
 		color: var(--accent);
-		font-family: inherit;
+		font: inherit;
+		font-size: max(16px, var(--text-base));
 		font-weight: 600;
 		padding: 0;
 		cursor: pointer;

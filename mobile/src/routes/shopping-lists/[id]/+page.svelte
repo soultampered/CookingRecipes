@@ -1146,7 +1146,8 @@
 		border-radius: 6px;
 		background: var(--paper-raised);
 		color: var(--ink);
-		font-family: inherit;
+		font: inherit;
+		font-size: max(16px, var(--text-base));
 	}
 	.store-edit button {
 		border: none;
@@ -1216,7 +1217,8 @@
 		border-radius: 6px;
 		background: var(--paper-raised);
 		color: var(--ink);
-		font-family: inherit;
+		font: inherit;
+		font-size: max(16px, var(--text-base));
 	}
 	.cost-bar {
 		display: flex;
