@@ -12,6 +12,25 @@
 	let busy = $state(false);
 	let typed = $state('');
 	let input: HTMLInputElement | undefined = $state();
+	let root: HTMLDivElement | undefined = $state();
+
+	// Outside tap or Escape closes it, as in PalettePicker (STO-145). The trigger and the
+	// hidden file input are inside root, so neither counts as outside.
+	$effect(() => {
+		if (!open) return;
+		const onOutside = (e: PointerEvent) => {
+			if (root && !root.contains(e.target as Node)) open = false;
+		};
+		const onKey = (e: KeyboardEvent) => {
+			if (e.key === 'Escape') open = false;
+		};
+		document.addEventListener('pointerdown', onOutside);
+		document.addEventListener('keydown', onKey);
+		return () => {
+			document.removeEventListener('pointerdown', onOutside);
+			document.removeEventListener('keydown', onKey);
+		};
+	});
 
 	async function lookup(code: string) {
 		try {
@@ -55,7 +74,7 @@
 	}
 </script>
 
-<div class="scan">
+<div class="scan" bind:this={root}>
 	<button
 		type="button"
 		class="trigger"
