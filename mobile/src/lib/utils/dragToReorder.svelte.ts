@@ -1,3 +1,5 @@
+import { hapticLight } from '$lib/utils/haptics';
+
 // HTML5 native drag-and-drop (`draggable`, dragstart/dragover/drop) has effectively no
 // support for touch input in iOS WKWebView or Android's Chromium-based WebView — the two
 // environments this app ever actually runs in as a Capacitor app — so this is a hand-rolled
@@ -51,6 +53,29 @@ export function dragToReorder() {
 	let holdTimer: ReturnType<typeof setTimeout> | null = null;
 	let onHorizontalReject: ((e: PointerEvent) => void) | null = null;
 	const refs = new Map<string, HTMLElement>();
+	let unguard: (() => void) | null = null;
+
+	// STO-152: touch-action is read once at touchstart, so flipping it to 'none' after
+	// promotion can't stop the WebView taking the pan. A non-passive touchmove can. Also
+	// no text selection / callout while holding or dragging.
+	function guard(el: HTMLElement) {
+		unguard?.();
+		const block = (e: Event) => {
+			if (pendingId || draggingId) e.preventDefault();
+		};
+		const blockPan = (e: TouchEvent) => {
+			if (draggingId && e.cancelable) e.preventDefault();
+		};
+		el.addEventListener('touchmove', blockPan, { passive: false });
+		el.addEventListener('selectstart', block);
+		el.addEventListener('contextmenu', block);
+		unguard = () => {
+			el.removeEventListener('touchmove', blockPan);
+			el.removeEventListener('selectstart', block);
+			el.removeEventListener('contextmenu', block);
+			unguard = null;
+		};
+	}
 
 	function registerRef(id: string, el: HTMLElement | null) {
 		if (el) refs.set(id, el);
@@ -78,6 +103,9 @@ export function dragToReorder() {
 		const el = refs.get(id);
 		if (!el) return;
 		draggingId = id;
+		// Let the user feel it engage, and drop any selection the hold started.
+		hapticLight();
+		window.getSelection()?.removeAllRanges();
 		startIndex = orderedIds.indexOf(id);
 		targetIndex = startIndex;
 
@@ -114,6 +142,7 @@ export function dragToReorder() {
 		dragOffsetY = 0;
 		onHorizontalReject = onReject ?? null;
 		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+		guard(e.currentTarget as HTMLElement);
 		holdTimer = setTimeout(() => promote(id, orderedIds), HOLD_DELAY);
 	}
 
@@ -140,6 +169,7 @@ export function dragToReorder() {
 	}
 
 	function onPointerUp(id: string, onReorder: (fromIndex: number, toIndex: number) => void) {
+		unguard?.();
 		if (holdTimer) clearTimeout(holdTimer);
 		holdTimer = null;
 		onHorizontalReject = null;
@@ -157,6 +187,7 @@ export function dragToReorder() {
 	}
 
 	function cancel() {
+		unguard?.();
 		if (holdTimer) clearTimeout(holdTimer);
 		holdTimer = null;
 		onHorizontalReject = null;

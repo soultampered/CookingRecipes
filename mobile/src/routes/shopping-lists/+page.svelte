@@ -132,6 +132,7 @@
 				<div
 					class="list-row"
 					class:dragging={drag.isDragging(list._id!)}
+					class:reorderable={editing}
 					use:registerListRef={list._id!}
 					style:transform={`translateY(${drag.offsetFor(
 						list._id!,
