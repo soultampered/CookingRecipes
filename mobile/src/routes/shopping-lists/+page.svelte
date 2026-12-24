@@ -6,7 +6,7 @@
 	import { swipeToDelete } from '$lib/utils/swipeToDelete.svelte';
 	import { dragToReorder } from '$lib/utils/dragToReorder.svelte';
 	import { shoppingListOrder } from '$lib/state/shoppingListOrder.svelte';
-	import { deleteShoppingList, createShoppingList, addItem } from '$lib/api/shoppingLists';
+	import { deleteShoppingList, createShoppingList, addItems } from '$lib/api/shoppingLists';
 	import { ApiError } from '$lib/api/client';
 	import { toast } from '$lib/state/toast.svelte';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
@@ -29,7 +29,7 @@
 		creatingFromTemplateId = templateId;
 		try {
 			const list = await createShoppingList({ name: template.name, items: [], householdId: activePantry.current });
-			await Promise.all(template.items.map((item) => addItem(list._id!, item)));
+			if (template.items.length) await addItems(list._id!, template.items);
 			await invalidate('app:shopping-lists');
 			showTemplatePicker = false;
 			await goto(`/shopping-lists/${list._id}`);
@@ -132,6 +132,7 @@
 				<div
 					class="list-row"
 					class:dragging={drag.isDragging(list._id!)}
+					class:reorderable={editing}
 					use:registerListRef={list._id!}
 					style:transform={`translateY(${drag.offsetFor(
 						list._id!,

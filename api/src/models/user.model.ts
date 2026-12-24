@@ -31,6 +31,9 @@ export function stripPassword(
     return rest;
 }
 
+// Emails and usernames match regardless of case (STO-168); the unique indexes use the same collation.
+export const CASE_INSENSITIVE = { locale: "en", strength: 2 } as const;
+
 export const userModel = {
     findById: async (id: string): Promise<User> => {
         const db = await connectToDatabase();
@@ -51,9 +54,17 @@ export const userModel = {
         // the intended equality check.
         if (typeof identifier !== "string") return null;
         const db = await connectToDatabase();
-        return db.collection<User>("user").findOne({
-            $or: [{ username: identifier }, { email: identifier }]
-        });
+        const matches = await db
+            .collection<User>("user")
+            .find(
+                // $type lets the planner use the partial unique indexes.
+                { $or: [{ username: { $eq: identifier, $type: "string" } }, { email: { $eq: identifier, $type: "string" } }] },
+                { collation: CASE_INSENSITIVE }
+            )
+            .limit(10)
+            .toArray();
+        // Prefer an exact-case match in case older data has two accounts differing only by case.
+        return matches.find((u) => u.username === identifier || u.email === identifier) ?? matches[0] ?? null;
     },
 
     create: async (data: NewUser): Promise<User> => {

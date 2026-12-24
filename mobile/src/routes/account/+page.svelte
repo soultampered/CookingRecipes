@@ -179,6 +179,7 @@
 					class="category-order-row"
 					class:editing={editingCategoryOrder}
 					class:dragging={categoryDrag.isDragging(category)}
+					class:reorderable={editingCategoryOrder}
 					use:registerCategoryRef={category}
 					style:transform={`translateY(${categoryDrag.offsetFor(category, [...categoryOrder.current])}px)`}
 					style:touch-action={categoryDrag.isDragging(category) ? 'none' : 'auto'}

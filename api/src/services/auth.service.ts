@@ -54,6 +54,18 @@ async function issueTokenPair(
     return { accessToken: signAccessToken(userId, familyId), refreshToken: entry.token };
 }
 
+// While unverified, the client gets when "Resend code" opens up (STO-158).
+function resendAvailableAt(user: User): Date | null {
+    if (user.emailVerified || !user.verificationCodeExpiresAt) return null;
+    const at = user.verificationCodeExpiresAt.getTime() - CODE_TTL_MS + RESEND_COOLDOWN_MS;
+    return at > Date.now() ? new Date(at) : null;
+}
+
+function toClientUser(user: User): Omit<User, "password"> & { resendAvailableAt?: Date } {
+    const at = resendAvailableAt(user);
+    return at ? { ...stripPassword(user), resendAvailableAt: at } : stripPassword(user);
+}
+
 type AuthResult = { accessToken: string; refreshToken: string; user: Omit<User, "password"> };
 // With 2FA on, login returns a challenge instead of tokens.
 export type LoginResult = AuthResult | { twoFactorRequired: true; challengeId: string };
@@ -127,14 +139,21 @@ export const authService = {
 
         const hashed = await bcrypt.hash(data.password, 10);
         const { code, expiresAt } = generateCode();
-        const created = await userModel.create({
-            ...data,
-            password: hashed,
-            emailVerified: false,
-            verificationCode: code,
-            verificationCodeExpiresAt: expiresAt,
-            mustResetPassword: false
-        });
+        let created: User;
+        try {
+            created = await userModel.create({
+                ...data,
+                password: hashed,
+                emailVerified: false,
+                verificationCode: code,
+                verificationCodeExpiresAt: expiresAt,
+                mustResetPassword: false
+            });
+        } catch (err) {
+            // Lost a race with a same-name signup; the unique indexes caught it.
+            if ((err as { code?: number }).code === 11000) throw new Error("DUPLICATE_NAME");
+            throw err;
+        }
 
         try {
             await emailService.sendVerificationEmail(created.email, code);
@@ -146,7 +165,7 @@ export const authService = {
 
         const { accessToken, refreshToken } = await issueTokenPair(created._id!.toString(), userAgent);
         await securityEventService.record(created._id!.toString(), "register");
-        return { accessToken, refreshToken, user: stripPassword(created) };
+        return { accessToken, refreshToken, user: toClientUser(created) };
     },
 
     async login(
@@ -199,7 +218,7 @@ export const authService = {
 
         const { accessToken, refreshToken } = await issueTokenPair(userId, userAgent);
         await securityEventService.record(userId, "login_success");
-        return { accessToken, refreshToken, user: stripPassword(user) };
+        return { accessToken, refreshToken, user: toClientUser(user) };
     },
 
     async verifyLoginCode(challengeId: string, code: string, userAgent?: string): Promise<AuthResult> {
@@ -207,7 +226,7 @@ export const authService = {
         const user = await userModel.claimLoginCodeAttempt(challengeId, MAX_CODE_ATTEMPTS);
         if (!user) {
             const existing = await userModel.findByLoginChallenge(challengeId);
-            if (!existing) throw new Error("INVALID_CODE");
+            if (!existing) throw new Error("CHALLENGE_GONE");
             // Burn the challenge: a new code needs the password again.
             await userModel.update(existing._id!.toString(), { loginChallenge: null, loginCode: null, loginCodeExpiresAt: null });
             throw new Error("TOO_MANY_ATTEMPTS");
@@ -230,7 +249,7 @@ export const authService = {
         });
         const { accessToken, refreshToken } = await issueTokenPair(userId, userAgent);
         await securityEventService.record(userId, "login_success", { twoFactor: true });
-        return { accessToken, refreshToken, user: stripPassword(updated) };
+        return { accessToken, refreshToken, user: toClientUser(updated) };
     },
 
     // Password re-check: a stolen unlocked phone can't turn 2FA off.
@@ -248,12 +267,17 @@ export const authService = {
 
     async getCurrentUser(userId: string): Promise<Omit<User, "password">> {
         const user = await userModel.findById(userId);
-        return stripPassword(user);
+        return toClientUser(user);
     },
 
     async verifyEmail(userId: string, code: string): Promise<Omit<User, "password">> {
         const user = await userModel.findById(userId);
         if (user.emailVerified) return stripPassword(user);
+
+        // Expiry first: any digits on a dead code get "expired", and no attempt is spent on it.
+        if (!user.verificationCodeExpiresAt || user.verificationCodeExpiresAt < new Date()) {
+            throw new Error("CODE_EXPIRED");
+        }
 
         if ((user.verificationCodeAttempts ?? 0) >= MAX_CODE_ATTEMPTS) {
             throw new Error("TOO_MANY_ATTEMPTS");
@@ -264,9 +288,6 @@ export const authService = {
                 verificationCodeAttempts: (user.verificationCodeAttempts ?? 0) + 1
             });
             throw new Error("INVALID_CODE");
-        }
-        if (!user.verificationCodeExpiresAt || user.verificationCodeExpiresAt < new Date()) {
-            throw new Error("CODE_EXPIRED");
         }
 
         const updated = await userModel.update(userId, {
@@ -279,7 +300,7 @@ export const authService = {
         return stripPassword(updated);
     },
 
-    async resendCode(userId: string): Promise<void> {
+    async resendCode(userId: string): Promise<Date> {
         const user = await userModel.findById(userId);
 
         // The previous code's issued-at time is derived from its expiry (issuedAt = expiresAt
@@ -288,7 +309,9 @@ export const authService = {
             const issuedAt = user.verificationCodeExpiresAt.getTime() - CODE_TTL_MS;
             const elapsed = Date.now() - issuedAt;
             if (elapsed < RESEND_COOLDOWN_MS) {
-                throw new Error("COOLDOWN_ACTIVE");
+                throw Object.assign(new Error("COOLDOWN_ACTIVE"), {
+                    retryAfterSeconds: Math.ceil((RESEND_COOLDOWN_MS - elapsed) / 1000)
+                });
             }
         }
 
@@ -301,6 +324,7 @@ export const authService = {
             verificationCodeExpiresAt: expiresAt,
             verificationCodeAttempts: 0
         });
+        return new Date(expiresAt.getTime() - CODE_TTL_MS + RESEND_COOLDOWN_MS);
     },
 
     // Deliberately never throws and always looks the same from the outside (route always

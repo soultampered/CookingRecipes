@@ -2,7 +2,7 @@ import { goto } from '$app/navigation';
 import { tokenStore } from './tokenStore';
 import type { User } from '$lib/types/user';
 import { getCurrentUser } from '$lib/api/auth';
-import { setAuthToken, setRefreshToken } from '$lib/api/client';
+import { setAuthToken, setRefreshToken, NetworkError, waitForOnline } from '$lib/api/client';
 import { markAuthReady } from './authReady';
 import { activePantry } from './activePantry.svelte';
 import { onForceLogout, onTokensRefreshed } from './authEvents';
@@ -34,7 +34,12 @@ class SessionState {
 		setRefreshToken(refreshToken);
 		markAuthReady();
 		try {
-			this.user = await getCurrentUser();
+			// Reads fail fast offline (STO-165), but a cold start keeps the old grace period:
+			// a phone still reconnecting shouldn't wipe a good session.
+			this.user = await getCurrentUser().catch(async (err) => {
+				if (err instanceof NetworkError && (await waitForOnline())) return getCurrentUser();
+				throw err;
+			});
 			this.token = token;
 			this.refreshToken = refreshToken;
 		} catch {
@@ -94,9 +99,9 @@ export const sessionRestored = session.restore();
 onForceLogout(() => {
 	// Clear local state and always navigate to /welcome — without this, a session dying
 	// while the user is already deep in the app (not on the root route) would just leave
-	// them stranded on a page whose data requests now silently fail. This only fires from
-	// apiFetch's 401 handling on a live session (expired refresh token, detected token
-	// reuse), never during a cold-start restore() failure, so the toast is always relevant.
+	// them stranded on a page whose data requests now silently fail. Fires only when a
+	// request that carried a token gets a 401 (expired refresh token, token reuse, or stored
+	// tokens rejected during restore()); signed-out requests never trigger it (STO-164).
 	session.signOut();
 	toast.push(t('session.expired'));
 	goto('/welcome');

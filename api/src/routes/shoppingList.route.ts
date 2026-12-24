@@ -10,10 +10,14 @@ import { featuresService } from "../services/features.service.js";
 import { requireFeature } from "../middleware/requireFeature.middleware.js";
 import { requireVerified } from "../middleware/requireVerified.middleware.js";
 import { validateJson } from "../middleware/validate.middleware.js";
+import type { ShoppingList, ShoppingListItem } from "../types/shoppingList.js";
 import {
     createShoppingListSchema,
     updateShoppingListSchema,
     addShoppingListItemSchema,
+    addShoppingListItemsSchema,
+    bulkCheckItemsSchema,
+    bulkDeleteItemsSchema,
     fromRecipesSchema
 } from "../schemas/shoppingList.schema.js";
 
@@ -163,6 +167,22 @@ shoppingListRoute.post('/:id/items', validateJson(addShoppingListItemSchema), as
     }
 });
 
+// Many items in one write (STO-167): parallel single adds raced each other.
+shoppingListRoute.post('/:id/items/bulk', validateJson(addShoppingListItemsSchema), async (c) => {
+    try {
+        const existing = await shoppingListService.getShoppingListById(c.req.param('id'));
+        if (!(await accessService.canAccess(c.get('userId'), existing))) return c.json({ error: 'Forbidden' }, 403);
+        const body = withoutPrices(c.req.valid('json'), c.get('userId'));
+        const updated = await shoppingListService.addItems(c.req.param('id'), body.items);
+        return c.json(updated, 201);
+    } catch (err) {
+        if ((err as Error).message === 'NOT_FOUND') {
+            return c.json({ error: 'Shopping list not found' }, 404);
+        }
+        return c.json({ error: 'Failed to add items' }, 500);
+    }
+});
+
 shoppingListRoute.delete('/:id/items/:itemId', async (c) => {
     try {
         const existing = await shoppingListService.getShoppingListById(c.req.param('id'));
@@ -177,6 +197,54 @@ shoppingListRoute.delete('/:id/items/:itemId', async (c) => {
     }
 });
 
+// Price history + inventory for an item that was just checked off (already saved).
+async function afterChecked(userId: string, listId: string, list: ShoppingList, item: ShoppingListItem) {
+    if (item.price != null && featuresService.isOn('priceWatch', userId)) {
+        await priceHistoryService.record(userId, item.name, item.price, list.store, `${listId}:${item._id}`);
+    }
+    try {
+        await shoppingListInventoryService.addCheckedItemToInventory(userId, item, list.householdId ?? null);
+    } catch (err) {
+        // Don't fail the checkbox toggle over the inventory side effect — the item is
+        // already checked either way, and this is a convenience sync, not the source of truth.
+        console.error('Failed to sync checked item to inventory:', err);
+    }
+}
+
+// STO-169: Select → Check off in one write; side effects only for items it checked.
+shoppingListRoute.post('/:id/items/bulk-check', validateJson(bulkCheckItemsSchema), async (c) => {
+    try {
+        const existing = await shoppingListService.getShoppingListById(c.req.param('id'));
+        if (!(await accessService.canAccess(c.get('userId'), existing))) return c.json({ error: 'Forbidden' }, 403);
+        const { ids, checked } = c.req.valid('json');
+        const { list, changed } = await shoppingListService.setItemsChecked(c.req.param('id'), ids, checked);
+        if (checked) {
+            for (const item of changed) await afterChecked(c.get('userId'), c.req.param('id'), list, item);
+        }
+        return c.json(list, 200);
+    } catch (err) {
+        if ((err as Error).message === 'NOT_FOUND') {
+            return c.json({ error: 'Shopping list not found' }, 404);
+        }
+        return c.json({ error: 'Failed to update items' }, 500);
+    }
+});
+
+// STO-169: Select → Delete and "Clear checked" in one write.
+shoppingListRoute.post('/:id/items/bulk-delete', validateJson(bulkDeleteItemsSchema), async (c) => {
+    try {
+        const existing = await shoppingListService.getShoppingListById(c.req.param('id'));
+        if (!(await accessService.canAccess(c.get('userId'), existing))) return c.json({ error: 'Forbidden' }, 403);
+        const updated = await shoppingListService.removeItems(c.req.param('id'), c.req.valid('json').ids);
+        return c.json(updated, 200);
+    } catch (err) {
+        if ((err as Error).message === 'NOT_FOUND') {
+            return c.json({ error: 'Shopping list not found' }, 404);
+        }
+        return c.json({ error: 'Failed to remove items' }, 500);
+    }
+});
+
 shoppingListRoute.patch('/:id/items/:itemId', async (c) => {
     try {
         const existing = await shoppingListService.getShoppingListById(c.req.param('id'));
@@ -184,18 +252,7 @@ shoppingListRoute.patch('/:id/items/:itemId', async (c) => {
         const updated = await shoppingListService.toggleItemChecked(c.req.param('id'), c.req.param('itemId'));
 
         const item = updated.items.find((i) => i._id?.toString() === c.req.param('itemId'));
-        if (item?.checked && item.price != null && featuresService.isOn('priceWatch', c.get('userId'))) {
-            await priceHistoryService.record(c.get('userId'), item.name, item.price, updated.store, `${c.req.param('id')}:${item._id}`);
-        }
-        if (item?.checked) {
-            try {
-                await shoppingListInventoryService.addCheckedItemToInventory(c.get('userId'), item, updated.householdId ?? null);
-            } catch (err) {
-                // Don't fail the checkbox toggle over the inventory side effect — the item is
-                // already checked either way, and this is a convenience sync, not the source of truth.
-                console.error('Failed to sync checked item to inventory:', err);
-            }
-        }
+        if (item?.checked) await afterChecked(c.get('userId'), c.req.param('id'), updated, item);
 
         return c.json(updated, 200);
     } catch (err) {
