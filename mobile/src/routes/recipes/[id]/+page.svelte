@@ -173,7 +173,10 @@
 				recipe: data.recipe,
 				names: data.inventoryNames,
 				scale,
-				amount: displayAmount,
+				amount: (ing) => {
+					const shown = displayAmount(ing);
+					return `${shown.amount} ${shown.unit}`.trim();
+				},
 				anchor: { x: r.x, y: r.y, width: r.width, height: r.height },
 				labels: {
 					ingredients: t('recipeDetail.ingredients'),
