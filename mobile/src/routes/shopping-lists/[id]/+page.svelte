@@ -685,6 +685,7 @@
 									checked={item.checked}
 									disabled={reorderMode || !writes.allowed}
 									onchange={() => handleToggle(item._id!)}
+									aria-label={t('shoppingList.checkItemAriaLabel', { name: item.name })}
 								/>
 								<span class="item-name-wrap">
 									<span class="item-name" class:checked={item.checked}>{item.name}</span>
