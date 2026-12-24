@@ -3,6 +3,7 @@ import { InventoryAdjustError, type Inventory, type InventoryAdjustment, type Ne
 import { categorizeItemName } from "./foodCategory.service.js";
 import { restockService } from "./restock.service.js";
 import { accessService } from "./access.service.js";
+import { recipeModel } from "../models/recipe.model.js";
 import type { InventoryEventSource } from "../types/inventoryEvent.js";
 
 export const inventoryService = {
@@ -32,7 +33,10 @@ export const inventoryService = {
         }
         // Category is always derived from the name, never client-supplied — see STO-18.
         const category = await categorizeItemName(data.name);
-        return inventoryModel.create({ ...data, category });
+        const item = await inventoryModel.create({ ...data, category });
+        // STO-155: recipe lines that were left as text get linked. The item is saved either way.
+        await recipeModel.linkUnlinkedByName(item.userId, item.name, item._id.toString()).catch((err) => console.error("Failed to link recipes:", err));
+        return item;
     },
 
     async updateInventory(id: string, data: Partial<Inventory>) {
@@ -68,8 +72,12 @@ export const inventoryService = {
     },
 
     async deleteInventory(id: string) {
+        const item = await inventoryModel.findById(id).catch(() => null);
         const deleted = await inventoryModel.delete(id);
         if (!deleted) throw new Error("NOT_FOUND");
+        // STO-155: recipes keep the line as text instead of a dangling link.
+        // Never fails the delete, which has already happened.
+        if (item) await recipeModel.detachInventoryItem(id, item.name).catch((err) => console.error("Failed to detach recipes:", err));
         return true;
     },
 

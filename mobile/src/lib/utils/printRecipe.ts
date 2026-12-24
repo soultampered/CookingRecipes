@@ -6,7 +6,6 @@ import { RecipePrint } from '$lib/native/recipePrint';
 // Web prints via a hidden iframe; native opens the OS print dialog (WebView print() is a no-op).
 export interface PrintableRecipe {
 	recipe: Recipe;
-	names: Record<string, string>;
 	scale: number;
 	// Scaled amount + unit exactly as the recipe page shows it.
 	amount: (ing: RecipeIngredient) => string;
@@ -18,8 +17,9 @@ function escape(s: string): string {
 	return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 }
 
-function ingredientLines({ recipe, names, amount }: PrintableRecipe): string[] {
-	return recipe.ingredients.map((ing) => `${amount(ing)} ${names[ing.inventoryItemId] ?? ''}`.trim());
+function ingredientLines({ recipe, amount }: PrintableRecipe): string[] {
+	// STO-155: the ingredient's own name and note.
+	return recipe.ingredients.map((ing) => `${amount(ing)} ${ing.name}${ing.note ? ` · ${ing.note}` : ''}`.trim());
 }
 
 export function recipeHtml(p: PrintableRecipe): string {

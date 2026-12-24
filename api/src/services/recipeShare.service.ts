@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { recipeModel } from "../models/recipe.model.js";
 import { inventoryModel } from "../models/inventory.model.js";
+import { recipeIngredientLinkService } from "./recipeIngredientLink.service.js";
 import type { Recipe } from "../types/recipe.js";
 
 // The public view never exposes userId, inventory ids or stock.
@@ -14,7 +15,7 @@ export interface PublicRecipe {
     totalTimeMinutes?: number;
     difficulty: Recipe["difficulty"];
     tags?: string[];
-    ingredients: { name: string; quantity: number; unit?: string }[];
+    ingredients: { name: string; quantity: number; unit?: string; note?: string }[];
     instructions: string[];
     nutritionPerServing?: Recipe["nutrition"][number];
     photoUrl?: string; // relative to the API origin
@@ -33,11 +34,14 @@ export const recipeShareService = {
     },
 
     async getPublic(token: string): Promise<PublicRecipe | null> {
-        const recipe = await recipeModel.findByShareToken(token);
-        if (!recipe) return null;
-        const ids = [...new Set(recipe.ingredients.map((i) => i.inventoryItemId))].filter((id) => /^[0-9a-f]{24}$/i.test(id));
-        const items = await inventoryModel.findByIds(ids);
-        const names = new Map(items.map((i) => [i._id.toString(), { name: i.name, unit: i.unit }]));
+        const found = await recipeModel.findByShareToken(token);
+        if (!found) return null;
+        // STO-155: names are the recipe's own; items only fill a missing unit.
+        const [recipe] = await recipeIngredientLinkService.withNames([found]);
+        const ids = [...new Set(recipe.ingredients.filter((i) => !i.unit && i.inventoryItemId).map((i) => i.inventoryItemId!))].filter((id) =>
+            /^[0-9a-f]{24}$/i.test(id)
+        );
+        const units = new Map((ids.length ? await inventoryModel.findByIds(ids) : []).map((i) => [i._id.toString(), i.unit]));
         return {
             title: recipe.title,
             description: recipe.description,
@@ -49,9 +53,10 @@ export const recipeShareService = {
             difficulty: recipe.difficulty,
             tags: recipe.tags,
             ingredients: recipe.ingredients.map((i) => ({
-                name: names.get(i.inventoryItemId)?.name ?? "Ingredient",
+                name: i.name,
                 quantity: i.quantity,
-                unit: i.unit ?? names.get(i.inventoryItemId)?.unit
+                unit: i.unit ?? (i.inventoryItemId ? units.get(i.inventoryItemId) : undefined),
+                ...(i.note ? { note: i.note } : {})
             })),
             instructions: recipe.instructions,
             nutritionPerServing: recipe.nutrition?.[0],

@@ -30,7 +30,7 @@ export interface InventoryAdjustment {
 // overrides = amount used per item (wins over scale).
 export interface PrepareOptions {
 	scale?: number;
-	overrides?: { inventoryItemId: string; index?: number; quantity: number }[];
+	overrides?: { inventoryItemId?: string; index?: number; quantity: number }[];
 	leftovers?: { servings: number; expiresInDays: number };
 }
 
@@ -42,6 +42,8 @@ export interface PrepareResult {
 	preparationId?: string;
 	leftover?: Inventory;
 	leftoverFailed?: boolean;
+	// STO-155: unlinked lines that weren't deducted
+	skipped?: string[];
 }
 
 export function prepareRecipe(id: string, options: PrepareOptions = {}) {

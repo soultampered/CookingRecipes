@@ -17,25 +17,31 @@
 		recipe,
 		scale,
 		inventory,
-		names,
 		onClose,
 		onPrepared
 	}: {
 		recipe: Recipe;
 		scale: number;
 		inventory: Record<string, Inventory>;
-		names: Record<string, string>;
 		onClose: () => void;
 		onPrepared: (result: PrepareResult) => void;
 	} = $props();
 
+	// STO-155: only linked lines are deducted. Rows keep their index in the full list, which
+	// is what the server's overrides use.
+	let rows = $derived(
+		recipe.ingredients.flatMap((ing, i) => (ing.inventoryItemId ? [{ ing, i, id: ing.inventoryItemId }] : []))
+	);
+	let untracked = $derived(recipe.ingredients.filter((ing) => !ing.inventoryItemId).map((ing) => ing.name));
+
 	// Amounts are in the stock unit (what's deducted), converted from the recipe unit when possible.
 	function stockUnitFor(i: number): Unit | undefined {
-		return inventory[recipe.ingredients[i].inventoryItemId]?.unit ?? recipe.ingredients[i].unit;
+		const ing = recipe.ingredients[i];
+		return (ing.inventoryItemId ? inventory[ing.inventoryItemId]?.unit : undefined) ?? ing.unit;
 	}
 	function convertedFor(i: number): number | null {
 		const ing = recipe.ingredients[i];
-		const stockUnit = inventory[ing.inventoryItemId]?.unit;
+		const stockUnit = ing.inventoryItemId ? inventory[ing.inventoryItemId]?.unit : undefined;
 		if (!ing.unit || !stockUnit || ing.unit === stockUnit) return null;
 		return convert(ing.quantity * scale, ing.unit, stockUnit);
 	}
@@ -56,14 +62,14 @@
 
 	// A twice-listed item shares stock: compare the rows' total.
 	let totals = $derived(
-		recipe.ingredients.reduce<Record<string, number>>((sum, ing, i) => {
-			sum[ing.inventoryItemId] = (sum[ing.inventoryItemId] ?? 0) + (Number(amounts[i]) || 0);
+		rows.reduce<Record<string, number>>((sum, { i, id }) => {
+			sum[id] = (sum[id] ?? 0) + (Number(amounts[i]) || 0);
 			return sum;
 		}, {})
 	);
 	let shortIndexes = $derived(
-		recipe.ingredients
-			.map((ing, i) => ({ i, id: ing.inventoryItemId, have: stockOf(ing.inventoryItemId) }))
+		rows
+			.map(({ i, id }) => ({ i, id, have: stockOf(id) }))
 			.filter(({ id, have }) => have === undefined || totals[id] > have)
 			.map(({ i }) => i)
 	);
@@ -77,8 +83,8 @@
 				leftovers: saveLeftovers
 					? { servings: Math.max(0.5, Number(leftoverServings) || 1), expiresInDays: Math.max(0, Math.round(Number(leftoverDays) || 0)) }
 					: undefined,
-				overrides: recipe.ingredients.map((ing, i) => ({
-					inventoryItemId: ing.inventoryItemId,
+				overrides: rows.map(({ i, id }) => ({
+					inventoryItemId: id,
 					index: i,
 					quantity: Math.max(0, Number(amounts[i]) || 0)
 				}))
@@ -99,11 +105,11 @@
 	{/snippet}
 
 	<ul>
-		{#each recipe.ingredients as ing, i (i)}
-			{@const stock = inventory[ing.inventoryItemId]}
+		{#each rows as { ing, i, id } (i)}
+			{@const stock = inventory[id]}
 			<li class:short={shortIndexes.includes(i)}>
 				<div class="name">
-					<span>{names[ing.inventoryItemId] ?? t('recipeDetail.unknownIngredient')}</span>
+					<span>{ing.name}</span>
 					<span class="meta">
 						{#if !stock}
 							{t('prepareSheet.notInInventory')}
@@ -130,13 +136,16 @@
 						min="0"
 						step="any"
 						bind:value={amounts[i]}
-						aria-label={t('prepareSheet.amountAria', { name: names[ing.inventoryItemId] ?? '' })}
+						aria-label={t('prepareSheet.amountAria', { name: ing.name })}
 					/>
 					<span>{stockUnitFor(i) ? tRaw('unit', stockUnitFor(i)!) : ''}</span>
 				</label>
 			</li>
 		{/each}
 	</ul>
+	{#if untracked.length}
+		<p class="hint">{t('prepareSheet.untracked', { names: untracked.join(', ') })}</p>
+	{/if}
 
 	{#if features.has('leftovers')}
 		<label class="leftover-toggle">

@@ -3,11 +3,16 @@ import { UNITS } from "../types/unit.js";
 
 const objectIdString = z.string().regex(/^[0-9a-fA-F]{24}$/, "must be a valid id");
 
-const recipeIngredientSchema = z.object({
-    inventoryItemId: objectIdString,
-    quantity: z.number().finite(),
-    unit: z.enum(UNITS).optional()
-});
+// name is optional for one release: older builds send only inventoryItemId (STO-155).
+const recipeIngredientSchema = z
+    .object({
+        name: z.string().trim().min(1).max(200).optional(),
+        quantity: z.number().finite(),
+        unit: z.enum(UNITS).optional(),
+        note: z.string().trim().max(200).optional(),
+        inventoryItemId: objectIdString.optional()
+    })
+    .refine((i) => i.name || i.inventoryItemId, { message: "name or inventoryItemId is required" });
 
 // nutrition entries are an open bag of numeric micronutrients (see NutritionFacts'
 // index signature) alongside a few named macros — z.record covers both.
@@ -18,7 +23,8 @@ const nutritionFactsSchema = z.record(z.string(), z.number().finite().optional()
 export const createRecipeSchema = z.object({
     title: z.string().trim().min(1).max(200),
     description: z.string().trim().max(2000).optional(),
-    ingredients: z.array(recipeIngredientSchema),
+    // Each new name can create an inventory item (STO-155); import caps at 80 lines.
+    ingredients: z.array(recipeIngredientSchema).max(100),
     instructions: z.array(z.string().trim().min(1).max(2000)),
     prepTimeMinutes: z.number().finite().nonnegative().optional(),
     cookTimeMinutes: z.number().finite().nonnegative().optional(),
@@ -48,7 +54,8 @@ export const prepareRecipeSchema = z.object({
     scale: z.number().finite().positive().max(100).optional(),
     overrides: z
         // index = position in recipe.ingredients; the same item can be listed twice.
-        .array(z.object({ inventoryItemId: objectIdString, index: z.number().int().nonnegative().optional(), quantity: z.number().finite().nonnegative() }))
+        // Unlinked lines (STO-155) can only be targeted by index.
+        .array(z.object({ inventoryItemId: objectIdString.optional(), index: z.number().int().nonnegative().optional(), quantity: z.number().finite().nonnegative() }))
         .max(200)
         .optional(),
     // Saves part of the batch as an inventory item.

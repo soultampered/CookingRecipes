@@ -23,7 +23,7 @@ vi.mock('../../api/src/models/household.model.js', () => ({
     }
 }))
 vi.mock('../../api/src/models/inventory.model.js', () => ({
-    inventoryModel: { findByIds: vi.fn(async () => [{ _id: 'a'.repeat(24), name: 'Beans' }]) }
+    inventoryModel: { findByIds: vi.fn(async () => [{ _id: 'a'.repeat(24), name: 'Beans' }]), findAccessible: vi.fn(async () => []) }
 }))
 
 vi.mock('../../api/src/services/recipes.service.js', () => ({

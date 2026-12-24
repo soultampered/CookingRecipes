@@ -47,7 +47,7 @@ ${r.photoUrl ? `<img class="hero" src="${escape(r.photoUrl)}" alt="">` : ""}
 <h1>${escape(r.title)}</h1>
 <p class="meta">${escape(meta)}${r.author ? ` · by ${escape(r.author)}` : ""}</p>
 ${r.description ? `<p>${escape(r.description)}</p>` : ""}${nutrition}
-<h2>Ingredients</h2><ul>${r.ingredients.map((i) => `<li>${escape(`${i.quantity}${i.unit ? ` ${i.unit}` : ""} ${i.name}`)}</li>`).join("")}</ul>
+<h2>Ingredients</h2><ul>${r.ingredients.map((i) => `<li>${escape(`${i.quantity}${i.unit ? ` ${i.unit}` : ""} ${i.name}${i.note ? ` · ${i.note}` : ""}`)}</li>`).join("")}</ul>
 <h2>Instructions</h2><ol>${r.instructions.map((s) => `<li>${escape(s)}</li>`).join("")}</ol>
 </main><footer>Shared with Stokpot</footer></body></html>`;
 }

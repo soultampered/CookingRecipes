@@ -34,15 +34,13 @@
 
 	async function removeImported(item: { _id: string; name: string }) {
 		try {
-			// Drop its lines from the saved recipe first, so nothing points at a deleted item.
-			const gone = [...removedIds, item._id];
-			await updateRecipe(data.recipe._id, { ingredients: data.recipe.ingredients.filter((i) => !gone.includes(i.inventoryItemId)) });
-			removedIds = gone;
-			form?.dropIngredientsFor(item._id);
+			// STO-155: the server keeps the recipe's lines as text when the item goes.
+			await deleteInventoryItem(item._id);
+			removedIds = [...removedIds, item._id];
+			form?.unlinkIngredientsFor(item._id);
 			if (importSummary.current) {
 				importSummary.current = { ...importSummary.current, created: importSummary.current.created.filter((c) => c._id !== item._id) };
 			}
-			await deleteInventoryItem(item._id);
 		} catch (err) {
 			toast.push(err instanceof ApiError ? err.message : t('import.removeError'));
 		}

@@ -104,8 +104,10 @@
 		return quantity * scale;
 	}
 
-	// Shortages against the scaled amounts, in the stock unit when convertible.
+	// Shortages against the scaled amounts, in the stock unit when convertible. Unlinked lines
+	// (water, other recipes) are never short (STO-155).
 	function shortBy(ing: RecipeIngredient): number {
+		if (!ing.inventoryItemId) return 0;
 		const stock = data.inventory[ing.inventoryItemId];
 		const need = scaled(ing.quantity);
 		const needInStockUnit = ing.unit && stock ? (convert(need, ing.unit, stock.unit) ?? need) : need;
@@ -116,8 +118,9 @@
 		data.recipe.ingredients.flatMap((ing): MissingIngredient[] => {
 			const short = shortBy(ing);
 			if (short <= 0) return [];
-			const unit = data.inventory[ing.inventoryItemId]?.unit ?? ing.unit;
-			return [{ name: inventoryName(ing.inventoryItemId), needed: Math.round(short * 100) / 100, unit }];
+			const stock = data.inventory[ing.inventoryItemId!];
+			// The item's name, so a bought item checks off into the same stock.
+			return [{ name: stock?.name ?? ing.name, needed: Math.round(short * 100) / 100, unit: stock?.unit ?? ing.unit }];
 		})
 	);
 
@@ -126,7 +129,9 @@
 	// Members can view/prepare/plan; only the owner edits.
 	let isOwner = $derived(!data.recipe.userId || data.recipe.userId === session.user?._id);
 	// Shared recipes may use the owner's own kitchen; Prepare only if every ingredient is reachable.
-	let canPrepare = $derived(isOwner || data.recipe.ingredients.every((ing) => !!data.inventory[ing.inventoryItemId]));
+	let canPrepare = $derived(
+		isOwner || data.recipe.ingredients.every((ing) => !ing.inventoryItemId || !!data.inventory[ing.inventoryItemId])
+	);
 	let sharedBy = $derived(data.allRecipes.find((r) => r._id === data.recipe._id)?.sharedBy);
 	onMount(() => {
 		activePantry.refresh();
@@ -171,7 +176,6 @@
 		try {
 			await printRecipe({
 				recipe: data.recipe,
-				names: data.inventoryNames,
 				scale,
 				amount: (ing) => {
 					const shown = displayAmount(ing);
@@ -204,7 +208,8 @@
 			: leftoverId
 				? 'recipeDetail.preparedWithLeftover'
 				: 'recipeDetail.prepared';
-		toast.push(t(preparedKey), 'info', {
+		const untracked = result.skipped?.length ? ` · ${t('recipeDetail.preparedUntracked', { names: result.skipped.join(', ') })}` : '';
+		toast.push(t(preparedKey) + untracked, 'info', {
 			label: t('recipeDetail.undo'),
 			run: async () => {
 				try {
@@ -254,9 +259,6 @@
 		data.recipe.instructions.map((text) => ({ text, duration: parseDurationSeconds(text) }))
 	);
 
-	function inventoryName(id: string) {
-		return data.inventoryNames[id] ?? t('recipeDetail.unknownIngredient');
-	}
 
 
 	async function confirmDelete() {
@@ -418,13 +420,15 @@
 				onclick={() => toggleGathered(i)}
 			>
 				<span class="ingredient-check" aria-hidden="true">{gathered.has(i) ? '✓' : ''}</span>
-				<span class="ingredient-text">{inventoryName(ingredient.inventoryItemId)}</span>
+				<span class="ingredient-text"
+					>{ingredient.name}{#if ingredient.note}<span class="ingredient-note">{` · ${ingredient.note}`}</span>{/if}</span
+				>
 				<span class="qty qty-amount" class:qty-short={shortBy(ingredient) > 0}>{shown.amount}</span>
 				<span class="qty qty-unit" class:qty-short={shortBy(ingredient) > 0}>{shown.unit}</span>
 				{#if shortBy(ingredient) > 0}
 					<span class="short-note">
 						{t('recipeDetail.shortBy', {
-							amount: `${formatQuantity(shortBy(ingredient))} ${tRaw('unit', data.inventory[ingredient.inventoryItemId]?.unit ?? ingredient.unit ?? 'pcs')}`
+							amount: `${formatQuantity(shortBy(ingredient))} ${tRaw('unit', data.inventory[ingredient.inventoryItemId!]?.unit ?? ingredient.unit ?? 'pcs')}`
 						})}
 					</span>
 				{/if}
@@ -517,7 +521,6 @@
 		recipe={data.recipe}
 		{scale}
 		inventory={data.inventory}
-		names={data.inventoryNames}
 		onClose={() => (showPrepareSheet = false)}
 		{onPrepared}
 	/>
@@ -682,6 +685,9 @@
 	.ingredient-text {
 		flex: 1;
 		min-width: 0;
+	}
+	.ingredient-note {
+		color: var(--ink-soft);
 	}
 	.ingredient-row.gathered .ingredient-text {
 		color: var(--ink-soft);
