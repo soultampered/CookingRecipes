@@ -40,7 +40,7 @@
 		background: transparent;
 		color: var(--accent);
 		font: inherit;
-		font-size: var(--text-xs);
+		font-size: max(16px, var(--text-base));
 		font-weight: 600;
 		padding: 0;
 		cursor: pointer;

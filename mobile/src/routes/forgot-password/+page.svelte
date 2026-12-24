@@ -248,7 +248,6 @@
 		padding: 0.6rem 0.7rem;
 		border: 1px solid var(--line);
 		border-radius: 8px;
-		font-size: 1rem;
 		background: var(--paper-raised);
 		color: var(--ink);
 	}

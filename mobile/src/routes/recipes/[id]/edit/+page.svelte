@@ -117,7 +117,7 @@
 		background: var(--paper-raised);
 		color: var(--ink);
 		font: inherit;
-		font-size: var(--text-sm);
+		font-size: max(16px, var(--text-base));
 	}
 	.back {
 		display: inline-block;

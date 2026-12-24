@@ -151,6 +151,7 @@
 		background: var(--paper);
 		color: var(--ink);
 		font: inherit;
+		font-size: max(16px, var(--text-base));
 	}
 	form button,
 	.done {

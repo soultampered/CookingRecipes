@@ -80,7 +80,6 @@
 		text-align: center;
 		background: transparent;
 		color: var(--ink);
-		font-size: 1rem;
 		padding: 0.55rem 0.3rem;
 	}
 </style>

@@ -224,6 +224,7 @@
 		background: var(--paper);
 		color: var(--ink);
 		font: inherit;
+		font-size: max(16px, var(--text-base));
 		text-align: right;
 		font-variant-numeric: tabular-nums lining-nums;
 	}
@@ -256,6 +257,7 @@
 		background: var(--paper);
 		color: var(--ink);
 		font: inherit;
+		font-size: max(16px, var(--text-base));
 	}
 	.warning {
 		margin: 0 0 0.6rem;

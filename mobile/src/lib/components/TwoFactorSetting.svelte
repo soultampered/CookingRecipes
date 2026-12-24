@@ -98,6 +98,7 @@
 		background: var(--paper-raised);
 		color: var(--ink);
 		font: inherit;
+		font-size: max(16px, var(--text-base));
 	}
 	form button {
 		border: none;

@@ -707,6 +707,7 @@
 		background: var(--paper-raised);
 		color: var(--ink);
 		font: inherit;
+		font-size: max(16px, var(--text-base));
 		padding: 0.25rem 0.4rem;
 	}
 	.header-actions {
