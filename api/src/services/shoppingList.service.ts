@@ -18,7 +18,25 @@ async function repairItemIds(list: ShoppingList): Promise<ShoppingList> {
     return shoppingListModel.update(list._id!.toString(), { items: withIds(list.items) });
 }
 
+// Enough for a burst of concurrent single adds from one screen.
+const MAX_ITEM_WRITE_ATTEMPTS = 25;
+
+function sameName(a: string, b: string) {
+    return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
 export const shoppingListService = {
+    // Read, change, write only if nothing else wrote in between; else re-read and retry.
+    // Parallel item writes used to overwrite each other (STO-167).
+    async mutateItems(listId: string, change: (list: ShoppingList) => Promise<ShoppingListItem[]>) {
+        for (let attempt = 0; attempt < MAX_ITEM_WRITE_ATTEMPTS; attempt++) {
+            const list = await this.getShoppingListById(listId);
+            const updated = await shoppingListModel.replaceItems(listId, await change(list), list.rev ?? 0);
+            if (updated) return updated;
+        }
+        throw new Error("LIST_BUSY");
+    },
+
     async getAllShoppingLists(userId: string, householdId: string | null = null) {
         const lists = await shoppingListModel.findByScope(userId, householdId);
         return Promise.all(lists.map(repairItemIds));
@@ -56,35 +74,49 @@ export const shoppingListService = {
     },
 
     async addItem(listId: string, item: ShoppingListItem) {
-        const list = await this.getShoppingListById(listId);
-        // Case-insensitive dedupe, matching inventoryService.checkStock's pattern — without
-        // this, adding "Milk" twice creates two separate rows instead of merging quantities.
-        const existing = list.items.find(
-            (i) => i.name.trim().toLowerCase() === item.name.trim().toLowerCase()
-        );
-        if (existing) {
-            // Merge when units match or convert; else a new row.
-            const amount =
-                existing.unit === item.unit
-                    ? item.quantity
-                    : existing.unit && item.unit
-                        ? convert(item.quantity, item.unit, existing.unit)
-                        : null;
-            if (amount !== null) {
-                const items = list.items.map((i) =>
-                    i === existing ? { ...i, quantity: Math.round((i.quantity + amount) * 100) / 100 } : i
-                );
-                return shoppingListModel.update(listId, { items });
+        return this.addItems(listId, [item]);
+    },
+
+    // One write for many items (templates, recipe "add missing"), merged like single adds.
+    async addItems(listId: string, incoming: ShoppingListItem[]) {
+        // Lookups survive retries.
+        const extras = new Map<number, { category: ShoppingListItem["category"]; price: ShoppingListItem["price"] }>();
+        return this.mutateItems(listId, async (list) => {
+            const items = [...list.items];
+            for (const [index, item] of incoming.entries()) {
+                // Case-insensitive dedupe, matching inventoryService.checkStock's pattern — without
+                // this, adding "Milk" twice creates two separate rows instead of merging quantities.
+                const at = items.findIndex((i) => sameName(i.name, item.name));
+                if (at >= 0) {
+                    const existing = items[at];
+                    // Merge when units match or convert; else a new row.
+                    const amount =
+                        existing.unit === item.unit
+                            ? item.quantity
+                            : existing.unit && item.unit
+                                ? convert(item.quantity, item.unit, existing.unit)
+                                : null;
+                    if (amount !== null) {
+                        items[at] = { ...existing, quantity: Math.round((existing.quantity + amount) * 100) / 100 };
+                        continue;
+                    }
+                }
+                if (!extras.has(index)) {
+                    extras.set(index, {
+                        // Category is always derived from the name, never client-supplied — see STO-18.
+                        category: await categorizeItemName(item.name),
+                        // Prefill the last price paid (at this store if known), once priceWatch (2.3) is on.
+                        price:
+                            item.price ??
+                            (featuresService.isOn("priceWatch", list.userId)
+                                ? await priceHistoryService.suggestedPrice(list.userId, item.name, list.store)
+                                : undefined)
+                    });
+                }
+                items.push({ ...item, ...extras.get(index)!, _id: new ObjectId() });
             }
-        }
-        // Category is always derived from the name, never client-supplied — see STO-18.
-        const category = await categorizeItemName(item.name);
-        // Prefill the last price paid (at this store if known), once priceWatch (2.3) is on.
-        const price =
-            item.price ??
-            (featuresService.isOn("priceWatch", list.userId) ? await priceHistoryService.suggestedPrice(list.userId, item.name, list.store) : undefined);
-        list.items.push({ ...item, category, price, _id: new ObjectId() });
-        return shoppingListModel.update(listId, { items: list.items });
+            return items;
+        });
     },
 
     async removeItem(listId: string, itemId: string) {

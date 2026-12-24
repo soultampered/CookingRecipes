@@ -32,6 +32,10 @@ export const updateShoppingListSchema = createShoppingListSchema.partial().exten
 
 export const addShoppingListItemSchema = shoppingListItemSchema;
 
+export const addShoppingListItemsSchema = z.object({
+    items: z.array(shoppingListItemSchema).min(1).max(200)
+});
+
 export const fromRecipesSchema = z.object({
     recipes: z
         .array(z.object({ recipeId: objectIdString, scale: z.number().finite().positive().max(100).optional() }))

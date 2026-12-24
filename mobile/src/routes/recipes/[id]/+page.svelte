@@ -32,7 +32,7 @@
 		const tidy = tidyUnit(shown.quantity, shown.unit);
 		return `${formatQuantity(tidy.quantity)} ${tRaw('unit', tidy.unit)}`;
 	}
-	import { listShoppingLists, addItem } from '$lib/api/shoppingLists';
+	import { listShoppingLists, addItems } from '$lib/api/shoppingLists';
 	import { ApiError } from '$lib/api/client';
 	import { toast } from '$lib/state/toast.svelte';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
@@ -226,8 +226,9 @@
 		if (!missing) return;
 		addingListId = listId;
 		try {
-			await Promise.all(
-				missing.map((item) => addItem(listId, { name: item.name, quantity: item.needed }))
+			await addItems(
+				listId,
+				missing.map((item) => ({ name: item.name, quantity: item.needed }))
 			);
 			toast.push(t('recipeDetail.addedMissingToList'), 'info');
 			addingMissingToList = false;
