@@ -76,7 +76,8 @@ export const inventoryService = {
         const deleted = await inventoryModel.delete(id);
         if (!deleted) throw new Error("NOT_FOUND");
         // STO-155: recipes keep the line as text instead of a dangling link.
-        if (item) await recipeModel.detachInventoryItem(id, item.name);
+        // Never fails the delete, which has already happened.
+        if (item) await recipeModel.detachInventoryItem(id, item.name).catch((err) => console.error("Failed to detach recipes:", err));
         return true;
     },
 

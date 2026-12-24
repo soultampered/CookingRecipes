@@ -151,6 +151,13 @@ describe('inventory hooks (STO-155)', () => {
         expect(recipeModel.linkUnlinkedByName).toHaveBeenCalledWith('u1', 'Ghee', String(created._id))
     })
 
+    it('a failed detach does not fail a delete that already happened', async () => {
+        const ghee = item('Ghee')
+        reachable = [ghee]
+        vi.mocked(recipeModel.detachInventoryItem).mockRejectedValueOnce(new Error('db blip'))
+        await expect(inventoryService.deleteInventory(String(ghee._id))).resolves.toBe(true)
+    })
+
     it('deleting an item turns its recipe lines into text, keeping the name', async () => {
         const ghee = item('Ghee')
         reachable = [ghee]

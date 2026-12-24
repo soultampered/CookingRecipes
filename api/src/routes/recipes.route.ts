@@ -18,8 +18,14 @@ import { photoService } from "../services/photo.service.js";
 import { accessService } from "../services/access.service.js";
 import { inventoryModel } from "../models/inventory.model.js";
 import { recipeIngredientLinkService } from "../services/recipeIngredientLink.service.js";
+import { inventoryService } from "../services/inventory.service.js";
 
 const recipeRoutes = new Hono<{ Variables: AuthVariables }>();
+
+// Save failed after linking: remove the items linking just created.
+async function undoCreated(created: { _id: string }[]) {
+    await Promise.all(created.map((c) => inventoryService.deleteInventory(c._id).catch(() => {})));
+}
 
 recipeRoutes.use('*', authMiddleware);
 recipeRoutes.use('*', requireVerified);
@@ -40,8 +46,11 @@ recipeRoutes.post('/', validateJson(createRecipeSchema), async (c) => {
         const { ingredients: input, ...body } = releasedFields(c.req.valid('json'), c.get('userId'));
         if (body.photoId) await photoService.assertOwned(body.photoId, c.get('userId'));
         // STO-155: link or create inventory items for the typed names; new items go in My kitchen.
-        const { ingredients } = await recipeIngredientLinkService.linkIngredients(c.get('userId'), null, input);
-        const newRecipe = await recipeService.createRecipe({ ...body, ingredients, userId: c.get('userId') });
+        const { ingredients, created } = await recipeIngredientLinkService.linkIngredients(c.get('userId'), null, input);
+        const newRecipe = await recipeService.createRecipe({ ...body, ingredients, userId: c.get('userId') }).catch(async (err) => {
+            await undoCreated(created);
+            throw err;
+        });
         return c.json(newRecipe, 201);
     } catch (err) {
         if ((err as Error).message === 'UNKNOWN_PHOTO') return c.json({ error: 'Photo not found' }, 400);
@@ -113,12 +122,17 @@ recipeRoutes.patch('/:id', validateJson(updateRecipeSchema), async (c) => {
         if (existing.userId !== c.get('userId')) return c.json({ error: 'Forbidden' }, 403);
         const { editNote, ingredients: input, ...rest } = c.req.valid('json');
         const body: Partial<Recipe> = releasedFields(rest, c.get('userId'));
-        if (input) body.ingredients = (await recipeIngredientLinkService.linkIngredients(c.get('userId'), null, input)).ingredients;
         if (body.photoId && body.photoId !== existing.photoId) await photoService.assertOwned(body.photoId, c.get('userId'));
         if (body.householdId && !(await accessService.isMember(c.get('userId'), body.householdId))) {
             return c.json({ error: 'Forbidden' }, 403);
         }
-        const updated = await recipeService.updateRecipe(c.req.param('id'), body, editNote);
+        // Linked last: it can create inventory items, so only once the request is allowed.
+        let created: { _id: string }[] = [];
+        if (input) ({ ingredients: body.ingredients, created } = await recipeIngredientLinkService.linkIngredients(c.get('userId'), null, input));
+        const updated = await recipeService.updateRecipe(c.req.param('id'), body, editNote).catch(async (err) => {
+            await undoCreated(created);
+            throw err;
+        });
         if ('photoId' in body && existing.photoId && existing.photoId !== body.photoId) await photoService.remove(existing.photoId);
         return c.json(updated, 200);
     } catch (err) {

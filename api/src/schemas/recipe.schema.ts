@@ -23,7 +23,8 @@ const nutritionFactsSchema = z.record(z.string(), z.number().finite().optional()
 export const createRecipeSchema = z.object({
     title: z.string().trim().min(1).max(200),
     description: z.string().trim().max(2000).optional(),
-    ingredients: z.array(recipeIngredientSchema),
+    // Each new name can create an inventory item (STO-155); import caps at 80 lines.
+    ingredients: z.array(recipeIngredientSchema).max(100),
     instructions: z.array(z.string().trim().min(1).max(2000)),
     prepTimeMinutes: z.number().finite().nonnegative().optional(),
     cookTimeMinutes: z.number().finite().nonnegative().optional(),
