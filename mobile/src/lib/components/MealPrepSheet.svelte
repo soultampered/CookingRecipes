@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { untrack } from 'svelte';
-	import { fly, fade } from 'svelte/transition';
+	import BottomSheet from '$lib/components/BottomSheet.svelte';
 	import { createFromRecipes, previewFromRecipes, type PlannedItem, type RecipeRequest } from '$lib/api/shoppingLists';
 	import { ApiError } from '$lib/api/client';
 	import { toast } from '$lib/state/toast.svelte';
@@ -86,10 +86,11 @@
 	}
 </script>
 
-<button type="button" class="backdrop" aria-label={t('common.cancel')} onclick={onClose} transition:fade={{ duration: 150 }}></button>
-<div class="sheet" role="dialog" aria-modal="true" transition:fly={{ y: 400, duration: 220 }}>
-	<h2>{title ?? t('mealPrep.title')}</h2>
-	<p class="hint">{t('mealPrep.hint')}</p>
+<BottomSheet {onClose}>
+	{#snippet header()}
+		<h2>{title ?? t('mealPrep.title')}</h2>
+		<p class="hint">{t('mealPrep.hint')}</p>
+	{/snippet}
 
 	<ul class="recipes">
 		{#each recipes as r (r._id)}
@@ -133,39 +134,17 @@
 		<input type="text" maxlength="200" bind:value={name} />
 	</label>
 
-	<div class="actions">
-		<button type="button" class="outline" onclick={onClose}>{t('common.cancel')}</button>
-		<button type="button" class="primary" disabled={creating || toBuy.length === 0} onclick={create}>
-			{t('mealPrep.create', { count: toBuy.length })}
-		</button>
-	</div>
-</div>
+	{#snippet footer()}
+		<div class="actions">
+			<button type="button" class="outline" onclick={onClose}>{t('common.cancel')}</button>
+			<button type="button" class="primary" disabled={creating || toBuy.length === 0} onclick={create}>
+				{t('mealPrep.create', { count: toBuy.length })}
+			</button>
+		</div>
+	{/snippet}
+</BottomSheet>
 
 <style>
-	.backdrop {
-		position: fixed;
-		inset: 0;
-		z-index: 90;
-		border: none;
-		background: rgba(0, 0, 0, 0.45);
-	}
-	.sheet {
-		position: fixed;
-		left: 0;
-		right: 0;
-		bottom: 0;
-		z-index: 95;
-		max-height: 88vh;
-		overflow-y: auto;
-		max-width: 560px;
-		margin: 0 auto;
-		background: var(--paper-raised);
-		border-radius: 16px 16px 0 0;
-		padding: 1.1rem 1.1rem calc(1.1rem + env(safe-area-inset-bottom));
-		display: flex;
-		flex-direction: column;
-		gap: 0.7rem;
-	}
 	h2 {
 		margin: 0;
 		font-size: var(--text-lg);
@@ -243,6 +222,7 @@
 		background: var(--paper);
 		color: var(--ink);
 		font: inherit;
+		font-size: max(16px, var(--text-base));
 	}
 	.actions {
 		display: flex;

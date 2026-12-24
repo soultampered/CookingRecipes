@@ -194,6 +194,7 @@
 		background: var(--paper-raised);
 		color: var(--ink);
 		font: inherit;
+		font-size: max(16px, var(--text-base));
 	}
 	button {
 		border: 1px solid var(--line);

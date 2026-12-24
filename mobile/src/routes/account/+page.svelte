@@ -179,6 +179,7 @@
 					class="category-order-row"
 					class:editing={editingCategoryOrder}
 					class:dragging={categoryDrag.isDragging(category)}
+					class:reorderable={editingCategoryOrder}
 					use:registerCategoryRef={category}
 					style:transform={`translateY(${categoryDrag.offsetFor(category, [...categoryOrder.current])}px)`}
 					style:touch-action={categoryDrag.isDragging(category) ? 'none' : 'auto'}
@@ -364,7 +365,6 @@
 		padding: 0.5rem 0.6rem;
 		border: 1px solid var(--line);
 		border-radius: 8px;
-		font-size: 0.95rem;
 		background: var(--paper-raised);
 		color: var(--ink);
 	}

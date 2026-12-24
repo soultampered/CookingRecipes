@@ -127,6 +127,15 @@ textarea {
 	color: inherit;
 }
 
+/* STO-144: iOS zooms into a focused field under 16px, and with html/body locked (above)
+   the zoom can't be undone. Components leave font-size to this floor, which holds at the
+   Small text scale (15px root). */
+input,
+select,
+textarea {
+	font-size: max(16px, var(--text-base));
+}
+
 a {
 	color: inherit;
 }
@@ -137,4 +146,17 @@ a {
 	flex-direction: column;
 	gap: 0.1rem;
 	min-width: 0;
+}
+
+/* STO-152: rows in a long-press reorder mode. No text selection or link callout while
+   holding, and a lift once the drag engages (`scale` composes with the row's transform). */
+.reorderable,
+.reorderable * {
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+.reorderable.dragging {
+	scale: 1.02;
+	box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
 }

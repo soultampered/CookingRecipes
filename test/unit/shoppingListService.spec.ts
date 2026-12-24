@@ -6,7 +6,8 @@ vi.mock('../../api/src/models/index.js', () => {
     return {
         shoppingListModel: {
             findById: vi.fn(),
-            update: vi.fn(async (_id: string, data: Partial<ShoppingList>) => ({ ...data }))
+            update: vi.fn(async (_id: string, data: Partial<ShoppingList>) => ({ ...data })),
+            replaceItems: vi.fn(async (_id: string, items: ShoppingList['items']) => ({ items }))
         }
     }
 })

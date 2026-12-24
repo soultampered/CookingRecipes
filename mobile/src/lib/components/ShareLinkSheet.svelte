@@ -127,7 +127,6 @@
 		background: var(--paper);
 		color: var(--ink);
 		font-family: var(--mono);
-		font-size: var(--text-xs);
 	}
 	.actions {
 		display: flex;

@@ -3,6 +3,7 @@
 	import { features } from '$lib/state/features.svelte';
 	import { invalidate } from '$app/navigation';
 	import RecipeCard from '$lib/components/RecipeCard.svelte';
+	import SearchInput from '$lib/components/SearchInput.svelte';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 	import { deleteRecipe } from '$lib/api/recipes';
 	import { ApiError } from '$lib/api/client';
@@ -133,13 +134,7 @@
 		</div>
 	</div>
 
-	<input
-		type="search"
-		class="search-input"
-		placeholder={t('recipes.searchPlaceholder')}
-		bind:value={searchQuery}
-		aria-label={t('recipes.searchPlaceholder')}
-	/>
+	<SearchInput bind:value={searchQuery} placeholder={t('recipes.searchPlaceholder')} />
 
 	{#if features.has('collections') && data.collections.length > 0}
 		<div class="tag-chiprow collection-row">
@@ -207,6 +202,7 @@
 				<div
 					class="recipe-drag-row"
 					class:dragging={drag.isDragging(recipe._id)}
+					class:reorderable={editing}
 					use:registerRecipeRef={recipe._id}
 					style:transform={`translateY(${drag.offsetFor(
 						recipe._id,
@@ -309,14 +305,6 @@
 		display: flex;
 		gap: 0.5rem;
 		flex-wrap: wrap;
-	}
-	.search-input {
-		padding: 0.55rem 0.7rem;
-		border: 1px solid var(--line);
-		border-radius: 8px;
-		font-size: var(--text-base);
-		background: var(--paper-raised);
-		color: var(--ink);
 	}
 	.tag-chiprow {
 		display: flex;

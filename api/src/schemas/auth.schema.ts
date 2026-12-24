@@ -11,7 +11,7 @@ const passwordField = z.string().min(1).max(72);
 
 export const registerSchema = z.object({
     username: z.string().trim().min(1).max(64),
-    email: z.string().trim().email().max(254),
+    email: z.string().trim().toLowerCase().email().max(254),
     password: passwordField
 });
 

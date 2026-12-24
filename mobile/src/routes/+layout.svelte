@@ -20,6 +20,8 @@
 	import { unitSystem } from '$lib/state/unitSystem.svelte';
 	import { textScale } from '$lib/state/textScale.svelte';
 	import { keyboardInset } from '$lib/state/keyboardInset.svelte';
+	import { online } from '$lib/state/online.svelte';
+	import { revealFocused } from '$lib/utils/revealFocused';
 	import { locale, t } from '$lib/i18n/index.svelte';
 	import { onboarding } from '$lib/state/onboarding.svelte';
 	import SkeletonList from '$lib/components/SkeletonList.svelte';
@@ -94,6 +96,23 @@
 		};
 	});
 
+	// STO-151: keep the focused field above the keyboard.
+	let mainEl = $state<HTMLElement>();
+	let focusReveal: ReturnType<typeof revealFocused> | undefined;
+	$effect(() => {
+		if (!mainEl) return;
+		const r = revealFocused(mainEl, () => keyboardInset.current);
+		focusReveal = r;
+		return () => {
+			r.destroy();
+			focusReveal = undefined;
+		};
+	});
+	// Keyboard opened (or changed height): reveal whatever has focus.
+	$effect(() => {
+		if (keyboardInset.current > 0) focusReveal?.revealSoon();
+	});
+
 	// Flags are per user: load on sign-in, drop on sign-out.
 	$effect(() => {
 		if (session.user?._id) features.refresh();
@@ -143,7 +162,10 @@
 {/if}
 
 <div class="app-shell">
-	<main style:padding-bottom="{keyboardInset.current}px">
+	<main bind:this={mainEl} style:padding-bottom="{keyboardInset.current}px">
+		{#if !online.current}
+			<p class="offline-banner" role="status">{t('offline.banner')}</p>
+		{/if}
 		{#if webReadOnly}
 			<p class="web-readonly" role="status">{t('web.readOnly')}</p>
 		{/if}
@@ -167,6 +189,14 @@
 <Toast />
 
 <style>
+	.offline-banner {
+		margin: 0;
+		padding: 0.5rem 1rem;
+		background: var(--ink);
+		color: var(--paper);
+		font-size: var(--text-sm);
+		text-align: center;
+	}
 	.web-readonly {
 		margin: 0;
 		padding: 0.5rem 1rem;

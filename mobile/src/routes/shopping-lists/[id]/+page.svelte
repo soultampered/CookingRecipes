@@ -9,6 +9,8 @@
 		addItem,
 		deleteShoppingList,
 		removeItem,
+		removeItems,
+		setItemsChecked,
 		toggleItemChecked,
 		updateShoppingList,
 		updateListItems
@@ -227,9 +229,7 @@
 	}
 
 	async function bulkMarkChecked() {
-		// toggleItemChecked flips server-side state with no body, so only touch items that are
-		// currently unchecked — otherwise an already-checked item selected alongside unchecked
-		// ones would get flipped back off instead of staying checked.
+		// Already-checked items stay checked (the server sets, not flips).
 		const ids = [...selectedIds].filter((id) => !data.list.items.find((i) => i._id === id)?.checked);
 		if (ids.length === 0) {
 			toggleSelectMode();
@@ -237,7 +237,7 @@
 		}
 		bulkActing = true;
 		try {
-			await Promise.all(ids.map((id) => toggleItemChecked(data.list._id!, id)));
+			await setItemsChecked(data.list._id!, ids, true);
 			await invalidate(`app:shopping-list:${data.list._id}`);
 			toggleSelectMode();
 		} catch (err) {
@@ -250,7 +250,7 @@
 	async function confirmBulkDelete() {
 		bulkActing = true;
 		try {
-			await Promise.all([...selectedIds].map((id) => removeItem(data.list._id!, id)));
+			await removeItems(data.list._id!, [...selectedIds]);
 			await invalidate(`app:shopping-list:${data.list._id}`);
 			confirmingBulkDelete = false;
 			toggleSelectMode();
@@ -269,7 +269,7 @@
 		clearingChecked = true;
 		try {
 			const checkedIds = data.list.items.filter((i) => i.checked).map((i) => i._id!);
-			await Promise.all(checkedIds.map((id) => removeItem(data.list._id!, id)));
+			await removeItems(data.list._id!, checkedIds);
 			await invalidate(`app:shopping-list:${data.list._id}`);
 			confirmingClearChecked = false;
 		} catch (err) {
@@ -637,6 +637,7 @@
 					<div
 						class="item-drag-row"
 						class:dragging={itemDrag.isDragging(item._id!)}
+						class:reorderable={reorderMode}
 						use:registerItemDragRef={item._id!}
 						style:transform={`translateY(${itemDrag.offsetFor(
 							item._id!,
@@ -685,6 +686,7 @@
 									checked={item.checked}
 									disabled={reorderMode || !writes.allowed}
 									onchange={() => handleToggle(item._id!)}
+									aria-label={t('shoppingList.checkItemAriaLabel', { name: item.name })}
 								/>
 								<span class="item-name-wrap">
 									<span class="item-name" class:checked={item.checked}>{item.name}</span>
@@ -1147,6 +1149,7 @@
 		background: var(--paper-raised);
 		color: var(--ink);
 		font: inherit;
+		font-size: max(16px, var(--text-base));
 	}
 	.store-edit button {
 		border: none;
@@ -1217,7 +1220,7 @@
 		background: var(--paper-raised);
 		color: var(--ink);
 		font: inherit;
-		font-size: 0.85rem;
+		font-size: max(16px, var(--text-base));
 	}
 	.cost-bar {
 		display: flex;
@@ -1435,7 +1438,6 @@
 		padding: 0.55rem 0.65rem;
 		border: 1px solid var(--line);
 		border-radius: 8px;
-		font-size: 1rem;
 		background: var(--paper-raised);
 		color: var(--ink);
 	}

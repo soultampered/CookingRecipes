@@ -44,7 +44,7 @@ export function verifyEmail(code: string) {
 }
 
 export function resendCode() {
-	return apiFetch<{ message: string }>('/auth/resend-code', { method: 'POST' });
+	return apiFetch<{ message: string; resendAvailableAt: string }>('/auth/resend-code', { method: 'POST' });
 }
 
 export function requestPasswordReset(identifier: string) {

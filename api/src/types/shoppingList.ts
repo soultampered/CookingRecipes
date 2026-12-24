@@ -22,6 +22,7 @@ export interface ShoppingList {
     budget?: number | null;
     store?: string | null; // this trip's store
     householdId?: string | null;
+    rev?: number; // bumped on every write; item edits check it (STO-167)
 }
 
 export type NewShoppingList = Omit<

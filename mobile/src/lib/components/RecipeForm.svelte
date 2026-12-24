@@ -3,6 +3,7 @@
 	import type { DifficultyLevel, NewRecipe, NutritionFacts, RecipeIngredient } from '$lib/types/recipe';
 	import type { Inventory } from '$lib/types/inventory';
 	import { UNITS } from '$lib/types/unit';
+	import { tick } from 'svelte';
 	import { t, tRaw } from '$lib/i18n/index.svelte';
 	import { dragToReorder } from '$lib/utils/dragToReorder.svelte';
 	import EditModeToggle from '$lib/components/EditModeToggle.svelte';
@@ -170,8 +171,13 @@
 		instructionRows = copy;
 	}
 
-	function addIngredient() {
+	// New rows get focus; the layout's reveal scrolls them above the keyboard (STO-151).
+	let ingredientList = $state<HTMLElement>();
+
+	async function addIngredient() {
 		ingredients.push(blankIngredient());
+		await tick();
+		ingredientList?.querySelector<HTMLElement>('.ingredient:last-child .ingredient-name')?.focus();
 	}
 
 	// A renamed row is a different ingredient: let the server link it afresh. Mutated in
@@ -190,8 +196,11 @@
 		ingredients = ingredients.filter((_, i) => i !== index);
 	}
 
-	function addInstruction() {
-		instructionRows.push({ id: makeInstructionId(), text: '' });
+	async function addInstruction() {
+		const id = makeInstructionId();
+		instructionRows.push({ id, text: '' });
+		await tick();
+		document.querySelector<HTMLTextAreaElement>(`textarea[data-step-id="${id}"]`)?.focus();
 	}
 
 	function removeInstruction(index: number) {
@@ -359,6 +368,7 @@
 	<datalist id={suggestionsId}>
 		{#each suggestions as name (name)}<option value={name}></option>{/each}
 	</datalist>
+	<div class="ingredient-list" bind:this={ingredientList}>
 	{#each ingredients as ingredient, index}
 		<div class="ingredient">
 			<div class="ingredient-row">
@@ -404,6 +414,7 @@
 			/>
 		</div>
 	{/each}
+	</div>
 	<button type="button" class="link" onclick={addIngredient}>
 		{t('recipeForm.addIngredient')}
 	</button>
@@ -426,6 +437,7 @@
 			class="instruction-row"
 			class:editing={reorderingSteps}
 			class:dragging={instructionDrag.isDragging(row.id)}
+			class:reorderable={reorderingSteps}
 			use:registerInstructionRef={row.id}
 			style:transform={`translateY(${instructionDrag.offsetFor(
 				row.id,
@@ -449,7 +461,7 @@
 			onpointercancel={() => instructionDrag.cancel()}
 		>
 			<span class="step">{index + 1}.</span>
-			<textarea bind:value={row.text} rows="2" readonly={reorderingSteps}></textarea>
+			<textarea bind:value={row.text} rows="2" readonly={reorderingSteps} data-step-id={row.id}></textarea>
 			<button
 				type="button"
 				class="remove"
@@ -486,7 +498,6 @@
 		padding: 0.55rem 0.65rem;
 		border: 1px solid var(--line);
 		border-radius: 8px;
-		font-size: 1rem;
 		font-family: inherit;
 		background: var(--paper-raised);
 		color: var(--ink);
@@ -589,6 +600,8 @@
 	}
 	.instruction-row.editing textarea {
 		pointer-events: none;
+		/* dragToReorder assumes equal rows: back to a fixed two lines while reordering. */
+		field-sizing: fixed;
 	}
 	.instruction-row.editing {
 		cursor: grab;
@@ -629,9 +642,15 @@
 		flex: 1;
 		min-width: 0;
 	}
+	.ingredient-list {
+		display: contents;
+	}
 	.instruction-row textarea {
 		flex: 1;
 		min-width: 0;
+		/* Grow with the step instead of scrolling inside two rows. */
+		field-sizing: content;
+		min-height: calc(2lh + 1.1rem + 2px);
 	}
 	.step {
 		font-size: 0.8rem;
