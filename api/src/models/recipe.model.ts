@@ -97,6 +97,34 @@ export const recipeModel = {
         return result.deletedCount > 0;
     },
 
+    // STO-155: a deleted item's lines keep their text (name filled in for pre-backfill lines).
+    detachInventoryItem: async (inventoryItemId: string, name: string): Promise<void> => {
+        const db = await connectToDatabase();
+        const recipes = db.collection<Recipe>('recipes');
+        const filter = { 'ingredients.inventoryItemId': inventoryItemId };
+        await recipes.updateMany(
+            filter,
+            { $set: { 'ingredients.$[i].name': name } },
+            { arrayFilters: [{ 'i.inventoryItemId': inventoryItemId, 'i.name': { $exists: false } }] }
+        );
+        await recipes.updateMany(
+            filter,
+            { $unset: { 'ingredients.$[i].inventoryItemId': '' } },
+            { arrayFilters: [{ 'i.inventoryItemId': inventoryItemId }] }
+        );
+    },
+
+    // STO-155: links a new item to the owner's unlinked lines with the same name.
+    linkUnlinkedByName: async (userId: string, name: string, inventoryItemId: string): Promise<void> => {
+        const db = await connectToDatabase();
+        const sameName = { $regex: `^${name.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, $options: 'i' };
+        await db.collection<Recipe>('recipes').updateMany(
+            { userId, ingredients: { $elemMatch: { inventoryItemId: { $exists: false }, name: sameName } } },
+            { $set: { 'ingredients.$[i].inventoryItemId': inventoryItemId } },
+            { arrayFilters: [{ 'i.inventoryItemId': { $exists: false }, 'i.name': sameName }] }
+        );
+    },
+
     findByShareToken: async (token: string): Promise<Recipe | null> => {
         if (typeof token !== 'string' || !token) return null;
         const db = await connectToDatabase();

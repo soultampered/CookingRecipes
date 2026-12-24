@@ -3,7 +3,6 @@
 	import type { DifficultyLevel, NewRecipe, NutritionFacts, RecipeIngredient } from '$lib/types/recipe';
 	import type { Inventory } from '$lib/types/inventory';
 	import { UNITS } from '$lib/types/unit';
-	import { activePantry } from '$lib/state/activePantry.svelte';
 	import { t, tRaw } from '$lib/i18n/index.svelte';
 	import { dragToReorder } from '$lib/utils/dragToReorder.svelte';
 	import EditModeToggle from '$lib/components/EditModeToggle.svelte';
@@ -49,11 +48,13 @@
 	function makeInstructionId() {
 		return crypto.randomUUID();
 	}
-	const initialIngredients = initial?.ingredients?.length
-		? initial.ingredients.map((i) => ({ ...i }))
-		: inventoryItems.length
-			? [{ inventoryItemId: inventoryItems[0]._id, quantity: 1, unit: inventoryItems[0].unit }]
-			: [];
+	// STO-155: free-text rows; the server links them to inventory on save. note is '' while
+	// editing so an untouched form compares equal to its snapshot.
+	type IngredientRow = Omit<RecipeIngredient, 'note'> & { note: string };
+	const blankIngredient = (): IngredientRow => ({ name: '', quantity: 1, unit: 'pcs', note: '' });
+	const initialIngredients: IngredientRow[] = initial?.ingredients?.length
+		? initial.ingredients.map((i) => ({ ...i, note: i.note ?? '' }))
+		: [blankIngredient()];
 	let initialSnapshot = $state(JSON.stringify({
 		title: initialTitle,
 		description: initialDescription,
@@ -69,12 +70,17 @@
 		photoId: initial?.photoId ?? null
 	}));
 
-	// STO-154: the import summary removed this item on the server; follow it here without
-	// it counting as an unsaved edit.
-	export function dropIngredientsFor(inventoryItemId: string) {
-		ingredients = ingredients.filter((i) => i.inventoryItemId !== inventoryItemId);
+	// STO-154/155: the import summary deleted this item; the server kept its lines as text.
+	// Follow that here without it counting as an unsaved edit.
+	export function unlinkIngredientsFor(inventoryItemId: string) {
+		const unlink = (i: IngredientRow) => {
+			if (i.inventoryItemId !== inventoryItemId) return i;
+			const { inventoryItemId: _, ...rest } = i;
+			return rest;
+		};
+		ingredients = ingredients.map(unlink);
 		const base = JSON.parse(initialSnapshot);
-		base.ingredients = base.ingredients.filter((i: RecipeIngredient) => i.inventoryItemId !== inventoryItemId);
+		base.ingredients = base.ingredients.map(unlink);
 		initialSnapshot = JSON.stringify(base);
 	}
 
@@ -88,7 +94,7 @@
 	let tags = $state<string[]>(initialTags);
 	let tagDraft = $state('');
 	let instructionRows = $state(initialInstructions.map((text) => ({ id: makeInstructionId(), text })));
-	let ingredients = $state<RecipeIngredient[]>(initialIngredients);
+	let ingredients = $state<IngredientRow[]>(initialIngredients);
 	let nutrition = $state({ ...initialNutrition });
 	let photoId = $state<string | null>(initial?.photoId ?? null);
 
@@ -165,9 +171,20 @@
 	}
 
 	function addIngredient() {
-		if (!inventoryItems.length) return;
-		ingredients.push({ inventoryItemId: inventoryItems[0]._id, quantity: 1, unit: inventoryItems[0].unit });
+		ingredients.push(blankIngredient());
 	}
+
+	// A renamed row is a different ingredient: let the server link it afresh. Mutated in
+	// place so the row's other bindings keep pointing at the same object.
+	function renameIngredient(index: number, name: string) {
+		const row = ingredients[index];
+		row.name = name;
+		delete row.inventoryItemId;
+	}
+
+	// Typing suggests your inventory names (any pantry), deduplicated.
+	let suggestions = $derived([...new Set(inventoryItems.map((i) => i.name))].sort((a, b) => a.localeCompare(b)));
+	const suggestionsId = `ingredient-names-${crypto.randomUUID()}`;
 
 	function removeIngredient(index: number) {
 		ingredients = ingredients.filter((_, i) => i !== index);
@@ -179,10 +196,6 @@
 
 	function removeInstruction(index: number) {
 		instructionRows = instructionRows.filter((_, i) => i !== index);
-	}
-
-	function inventoryName(id: string) {
-		return inventoryItems.find((i) => i._id === id)?.name ?? id;
 	}
 
 	function registerInstructionRef(node: HTMLElement, id: string) {
@@ -224,7 +237,10 @@
 			cookTimeMinutes,
 			totalTimeMinutes:
 				(prepTimeMinutes ?? 0) + (cookTimeMinutes ?? 0) || undefined,
-			ingredients,
+			// Blank rows are dropped, like blank steps.
+			ingredients: ingredients
+				.filter((i) => i.name.trim())
+				.map(({ note, ...i }) => ({ ...i, name: i.name.trim(), ...(note.trim() ? { note: note.trim() } : {}) })),
 			instructions: instructions.filter((line) => line.trim().length > 0),
 			tags: tags.length ? tags : undefined,
 			nutrition: nutritionPayload(),
@@ -340,37 +356,55 @@
 	{/if}
 
 	<div class="field-label">{t('recipeForm.ingredients')}</div>
-	{#if inventoryItems.length === 0}
-		<p class="hint">{t('recipeForm.noInventoryHint')}</p>
-	{/if}
+	<datalist id={suggestionsId}>
+		{#each suggestions as name (name)}<option value={name}></option>{/each}
+	</datalist>
 	{#each ingredients as ingredient, index}
-		<div class="ingredient-row">
-			<select bind:value={ingredient.inventoryItemId}>
-				{#each inventoryItems as item}
-					<option value={item._id}>
-						{item.name}{item.householdId ? ` · ${activePantry.name(item.householdId) ?? '…'}` : ''}
-					</option>
-				{/each}
-			</select>
-			<input type="number" inputmode="decimal" min="0" step="any" bind:value={ingredient.quantity} />
-			<select bind:value={ingredient.unit}>
-				{#each UNITS as unit}
-					<option value={unit}>{tRaw('unit', unit)}</option>
-				{/each}
-			</select>
-			<button
-				type="button"
-				class="remove"
-				onclick={() => removeIngredient(index)}
-				aria-label={t('recipeForm.removeIngredientAriaLabel', {
-					name: inventoryName(ingredient.inventoryItemId)
-				})}
-			>
-				×
-			</button>
+		<div class="ingredient">
+			<div class="ingredient-row">
+				<input
+					class="ingredient-name"
+					type="text"
+					maxlength="200"
+					list={suggestionsId}
+					placeholder={t('recipeForm.ingredientName')}
+					aria-label={t('recipeForm.ingredientName')}
+					value={ingredient.name}
+					oninput={(e) => renameIngredient(index, e.currentTarget.value)}
+				/>
+				<input
+					type="number"
+					inputmode="decimal"
+					min="0"
+					step="any"
+					aria-label={t('recipeForm.ingredientQuantity')}
+					bind:value={ingredient.quantity}
+				/>
+				<select bind:value={ingredient.unit} aria-label={t('recipeForm.ingredientUnit')}>
+					{#each UNITS as unit}
+						<option value={unit}>{tRaw('unit', unit)}</option>
+					{/each}
+				</select>
+				<button
+					type="button"
+					class="remove"
+					onclick={() => removeIngredient(index)}
+					aria-label={t('recipeForm.removeIngredientAriaLabel', { name: ingredient.name })}
+				>
+					×
+				</button>
+			</div>
+			<input
+				class="ingredient-note"
+				type="text"
+				maxlength="200"
+				placeholder={t('recipeForm.ingredientNote')}
+				aria-label={t('recipeForm.ingredientNote')}
+				bind:value={ingredient.note}
+			/>
 		</div>
 	{/each}
-	<button type="button" class="link" onclick={addIngredient} disabled={!inventoryItems.length}>
+	<button type="button" class="link" onclick={addIngredient}>
 		{t('recipeForm.addIngredient')}
 	</button>
 
@@ -575,11 +609,19 @@
 	.instruction-row:active {
 		opacity: 0.85;
 	}
-	.ingredient-row select:first-child {
+	.ingredient {
+		display: flex;
+		flex-direction: column;
+		gap: 0.3rem;
+	}
+	.ingredient-row .ingredient-name {
 		flex: 2;
 		min-width: 0;
 	}
-	.ingredient-row input {
+	.ingredient-note {
+		color: var(--ink-soft);
+	}
+	.ingredient-row input[type='number'] {
 		flex: 1;
 		min-width: 0;
 	}

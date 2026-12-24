@@ -131,3 +131,13 @@ export function parseIngredient(line: string): ParsedIngredient {
         kind
     };
 }
+
+// Water and ice come from the tap, not the pantry.
+const UNSTOCKED = /^(?:(?:cold|warm|hot|boiling|lukewarm|ice[- ]cold|tap|filtered)\s+)?(?:water|ice|ice cubes?)$/i;
+
+// STO-155: lines that never get an inventory item (headers, other recipes, water/ice).
+// Takes a raw line or an already-clean name.
+export function isStockable(text: string): boolean {
+    const parsed = parseIngredient(text);
+    return parsed.kind === "item" && !UNSTOCKED.test(parsed.name.trim());
+}

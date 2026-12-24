@@ -1,13 +1,15 @@
 import type {ObjectId} from "mongodb";
 import type { Unit } from  "./unit.js"
 
+// STO-155: the ingredient owns its text; the inventory link is kept automatically and is
+// absent for things you don't stock (water, other recipes) or after the item is deleted.
 export interface RecipeIngredient {
-    // Never actually stored/read as a real ObjectId anywhere (recipeInventory.service.ts
-    // only ever calls .toString() on it) — it's the inventory item's id as a plain hex
-    // string, same as every other id that crosses the JSON boundary.
-    inventoryItemId: string;
+    name: string;
     quantity: number;
     unit?: Unit;
+    note?: string; // "finely chopped", "to taste"
+    // Inventory item id as a hex string (never an ObjectId).
+    inventoryItemId?: string;
 }
 
 export interface NutritionFacts {

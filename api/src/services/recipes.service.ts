@@ -5,6 +5,7 @@ import { recipeCollectionModel } from '../models/recipeCollection.model.js';
 import { mealPlanModel } from '../models/mealPlan.model.js';
 import { userModel } from '../models/user.model.js';
 import { accessService } from './access.service.js';
+import { recipeIngredientLinkService } from './recipeIngredientLink.service.js';
 import type { Recipe, NewRecipe } from '../types/recipe.js';
 import { REVISION_FIELDS, type RecipeSnapshot, type RevisionField } from '../types/recipeRevision.js';
 
@@ -33,13 +34,14 @@ export const recipeService = {
         for (const ownerId of new Set(recipes.filter((r) => r.userId !== userId).map((r) => r.userId))) {
             names.set(ownerId, (await userModel.findById(ownerId).catch(() => null))?.username ?? 'a member');
         }
-        return recipes.map((r) => (r.userId === userId ? r : { ...r, sharedBy: names.get(r.userId) }));
+        const named = await recipeIngredientLinkService.withNames(recipes);
+        return named.map((r) => (r.userId === userId ? r : { ...r, sharedBy: names.get(r.userId) }));
     },
 
     async getRecipeById(id: string) {
         const recipe = await recipeModel.findById(id);
         if (!recipe) throw new Error('NOT_FOUND');
-        return recipe;
+        return (await recipeIngredientLinkService.withNames([recipe]))[0];
     },
 
     async createRecipe(recipe: NewRecipe) {
@@ -79,6 +81,8 @@ export const recipeService = {
         const restoredFrom = revision.editedAt.toISOString().slice(0, 10);
         // Old snapshots stored missing fields as null: skip those, and clear fields the snapshot lacked.
         const data = Object.fromEntries(Object.entries(revision.before).filter(([, v]) => v != null)) as Partial<Recipe>;
+        // Pre-STO-155 snapshots have no ingredient names.
+        if (data.ingredients) data.ingredients = (await recipeIngredientLinkService.withNames([{ ingredients: data.ingredients }]))[0].ingredients;
         const updated = await this.updateRecipe(id, data, `Restored version from ${restoredFrom}`);
         const absent = REVISION_FIELDS.filter((f) => !(f in data) && updated[f] != null);
         return absent.length ? recipeModel.unsetFields(id, absent) : updated;

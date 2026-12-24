@@ -7,7 +7,6 @@ import { formatQuantity, tidyUnit } from './quantity';
 // Web prints a clean page; native shares an .html file (WebView print() is a no-op).
 export interface PrintableRecipe {
 	recipe: Recipe;
-	names: Record<string, string>;
 	scale: number;
 	unitLabel: (unit: string) => string;
 	labels: { ingredients: string; instructions: string; servings: string };
@@ -17,12 +16,13 @@ function escape(s: string): string {
 	return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 }
 
-function ingredientLines({ recipe, names, scale, unitLabel }: PrintableRecipe): string[] {
+function ingredientLines({ recipe, scale, unitLabel }: PrintableRecipe): string[] {
 	return recipe.ingredients.map((ing) => {
 		const tidy = ing.unit ? tidyUnit(ing.quantity * scale, ing.unit) : null;
 		const qty = formatQuantity(tidy ? tidy.quantity : ing.quantity * scale);
 		const unit = tidy ? ` ${unitLabel(tidy.unit)}` : '';
-		return `${qty}${unit} ${names[ing.inventoryItemId] ?? ''}`.trim();
+		// STO-155: the ingredient's own name and note.
+		return `${qty}${unit} ${ing.name}${ing.note ? ` · ${ing.note}` : ''}`.trim();
 	});
 }
 

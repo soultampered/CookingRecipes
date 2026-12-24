@@ -1,10 +1,10 @@
 import { safeFetch } from "./safeFetch.js";
 import { parseIngredient } from "./ingredientParser.js";
-import { inventoryModel } from "../models/inventory.model.js";
 import { inventoryService } from "./inventory.service.js";
+import { recipeIngredientLinkService, type IngredientInput } from "./recipeIngredientLink.service.js";
 import { recipeService } from "./recipes.service.js";
 import { photoService } from "./photo.service.js";
-import type { Recipe, RecipeIngredient } from "../types/recipe.js";
+import type { Recipe } from "../types/recipe.js";
 
 // Imports schema.org Recipe JSON-LD; Pinterest pins are followed to their source.
 const MAX_HTML = 3 * 1024 * 1024;
@@ -137,66 +137,42 @@ export interface ImportResult {
     createdInventoryNames: string[]; // kept for older app builds
     // STO-154: shown after import; each can be removed (deletes the item, drops its lines).
     createdInventory: { _id: string; name: string }[];
-    // Lines that aren't stockable (other recipes), left out until STO-155.
+    // Always empty since STO-155 (other recipes stay in as text); kept for older builds.
     notAdded: string[];
     sourceUrl: string;
 }
 
-// "red onion" → "Red onion" for new inventory items.
+// "red onion" → "Red onion".
 function sentenceCase(name: string): string {
     return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
-// Whole-word match (optional plural s), longest wins: "unsalted butter" → Butter, not Salt.
-export function wholeWordMatch<T extends { name: string }>(ingredient: string, inventory: T[]): T | undefined {
-    let best: T | undefined;
-    for (const item of inventory) {
-        const name = item.name.trim().toLowerCase();
-        if (name.length < 3) continue;
-        const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        if (!new RegExp(`(^|[^\\p{L}])${escaped}s?($|[^\\p{L}])`, "u").test(ingredient)) continue;
-        if (!best || name.length > best.name.trim().length) best = item;
-    }
-    return best;
-}
+export { wholeWordMatch } from "./recipeIngredientLink.service.js";
 
 export const recipeImportService = {
     async importFromUrl(userId: string, url: string): Promise<ImportResult> {
         const { recipe: ld, source } = await fetchRecipeJson(url);
 
-        const inventory = await inventoryModel.findByScope(userId, null);
-        const byName = new Map(inventory.map((i) => [i.name.trim().toLowerCase(), i]));
-        const findStock = (name: string) => {
-            const key = name.toLowerCase();
-            return (
-                byName.get(key) ??
-                byName.get(key.replace(/s$/, "")) ??
-                wholeWordMatch(key, inventory)
-            );
-        };
-
-        // Unknown ingredients become 0-quantity items (recipes need item refs). Matching and
-        // new names use the parser's cleaned name, so prep words never reach inventory.
-        const ingredients: RecipeIngredient[] = [];
-        const created: { _id: string; name: string }[] = [];
-        const notAdded: string[] = [];
+        // STO-155: each line keeps its text and note; linking (or creating 0-quantity items)
+        // is shared with manual entry. Headers are dropped; other recipes and water stay as text.
+        const inputs: IngredientInput[] = [];
         for (const line of asArray(ld.recipeIngredient as string[]).map((l) => decodeEntities(String(l))).filter(Boolean).slice(0, 80)) {
             const parsed = parseIngredient(line);
             if (parsed.kind === "header") continue;
             if (parsed.kind === "reference") {
-                notAdded.push(line.trim().slice(0, 200));
+                // "1 recipe chipotle chicken": keep the words, drop the leading number.
+                const text = line.replace(/\([^)]*\)/g, " ").replace(/^[\d\s./¼½¾⅓⅔⅛⅕-]+/, "").replace(/\s+/g, " ").trim() || line.trim();
+                inputs.push({ name: text.slice(0, 200), quantity: parsed.quantity });
                 continue;
             }
-            let stock = findStock(parsed.name);
-            if (!stock) {
-                const name = sentenceCase(parsed.name);
-                stock = await inventoryService.createInventory({ name, quantity: 0, unit: parsed.unit, userId });
-                byName.set(name.toLowerCase(), stock);
-                inventory.push(stock);
-                created.push({ _id: stock._id.toString(), name });
-            }
-            ingredients.push({ inventoryItemId: stock._id.toString(), quantity: parsed.quantity, unit: parsed.unit });
+            inputs.push({
+                name: sentenceCase(parsed.name),
+                quantity: parsed.quantity,
+                unit: parsed.unit,
+                ...(parsed.note ? { note: parsed.note } : {})
+            });
         }
+        const { ingredients, created } = await recipeIngredientLinkService.linkIngredients(userId, null, inputs);
         const createdIds = created.map((c) => c._id);
 
         const nutrition = ld.nutrition as Json | undefined;
@@ -238,7 +214,7 @@ export const recipeImportService = {
             recipe,
             createdInventoryNames: created.map((c) => c.name),
             createdInventory: created,
-            notAdded,
+            notAdded: [],
             sourceUrl: source.toString()
         };
     }

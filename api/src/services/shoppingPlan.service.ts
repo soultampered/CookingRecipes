@@ -4,6 +4,7 @@ import { shoppingListService } from "./shoppingList.service.js";
 import { convert } from "./unitConversion.js";
 import { accessService } from "./access.service.js";
 import { inventoryModel } from "../models/inventory.model.js";
+import { isStockable } from "./ingredientParser.js";
 import type { Unit } from "../types/unit.js";
 import type { ShoppingList } from "../types/shoppingList.js";
 
@@ -54,22 +55,29 @@ export const shoppingPlanService = {
             recipes.push({ recipe, scale });
         }
         // Shared recipes point at the owner's items, maybe in another pantry: look up names to match here.
-        const foreignIds = [...new Set(recipes.flatMap(({ recipe }) => recipe.ingredients.map((i) => i.inventoryItemId)))]
+        const foreignIds = [...new Set(recipes.flatMap(({ recipe }) => recipe.ingredients.flatMap((i) => (i.inventoryItemId ? [i.inventoryItemId] : []))))]
             .filter((id) => !stock.has(id) && /^[0-9a-f]{24}$/i.test(id));
         const foreign = new Map((foreignIds.length ? await inventoryModel.findByIds(foreignIds) : []).map((i) => [i._id.toString(), i]));
 
         for (const { recipe, scale } of recipes) {
             for (const ing of recipe.ingredients) {
-                const source = stock.get(ing.inventoryItemId) ?? foreign.get(ing.inventoryItemId);
-                if (!source) continue; // ingredient's inventory item was deleted
-                const local = stock.has(ing.inventoryItemId) ? source : stockByName.get(source.name.trim().toLowerCase());
+                // STO-155: an unlinked line is bought by name if it's stockable; water and
+                // other recipes are left out.
+                const id = ing.inventoryItemId;
+                const source = id
+                    ? (stock.get(id) ?? foreign.get(id))
+                    : isStockable(ing.name)
+                      ? { name: ing.name, unit: ing.unit ?? "pcs", quantity: 0 }
+                      : undefined;
+                if (!source) continue; // linked item was deleted, or nothing to buy
+                const local = id && stock.has(id) ? stock.get(id) : stockByName.get(source.name.trim().toLowerCase());
                 const item = local ?? { ...source, quantity: 0 };
                 const key = local ? local._id.toString() : `name:${source.name.trim().toLowerCase()}`;
                 const raw = ing.quantity * scale;
                 // Sum in the stock unit when convertible, else as-is.
                 const converted = ing.unit ? convert(raw, ing.unit, item.unit) : raw;
                 const row = totals.get(key) ?? {
-                    inventoryItemId: local ? key : ing.inventoryItemId,
+                    inventoryItemId: local ? key : (id ?? key),
                     name: item.name,
                     unit: item.unit,
                     needed: 0,
