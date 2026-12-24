@@ -249,7 +249,7 @@
 		border-radius: 6px;
 		background: var(--paper);
 		color: var(--ink);
-		font: inherit;
+		font-family: inherit;
 		text-align: right;
 	}
 	li.short .amount input {
@@ -280,7 +280,7 @@
 		border-radius: 6px;
 		background: var(--paper);
 		color: var(--ink);
-		font: inherit;
+		font-family: inherit;
 	}
 	.warning {
 		margin: 0;

@@ -733,7 +733,7 @@
 		border-radius: 8px;
 		background: var(--paper-raised);
 		color: var(--ink);
-		font: inherit;
+		font-family: inherit;
 		padding: 0.25rem 0.4rem;
 	}
 	.header-actions {

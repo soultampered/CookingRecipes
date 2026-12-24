@@ -82,8 +82,7 @@
 		border-radius: 8px;
 		background: var(--paper-raised);
 		color: var(--ink);
-		font: inherit;
-		font-size: var(--text-sm);
+		font-family: inherit;
 	}
 	.back {
 		display: inline-block;

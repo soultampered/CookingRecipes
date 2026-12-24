@@ -193,7 +193,7 @@
 		border-radius: 8px;
 		background: var(--paper-raised);
 		color: var(--ink);
-		font: inherit;
+		font-family: inherit;
 	}
 	button {
 		border: 1px solid var(--line);

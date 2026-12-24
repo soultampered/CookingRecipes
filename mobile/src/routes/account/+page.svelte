@@ -364,7 +364,6 @@
 		padding: 0.5rem 0.6rem;
 		border: 1px solid var(--line);
 		border-radius: 8px;
-		font-size: 0.95rem;
 		background: var(--paper-raised);
 		color: var(--ink);
 	}

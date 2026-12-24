@@ -136,8 +136,7 @@
 		border-radius: 6px;
 		background: var(--paper);
 		color: var(--ink);
-		font: inherit;
-		font-size: var(--text-sm);
+		font-family: inherit;
 	}
 	form button {
 		border: 1px solid var(--line);
