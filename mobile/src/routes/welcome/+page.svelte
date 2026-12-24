@@ -203,6 +203,10 @@
 				{t('welcome.identifier')}
 				<input
 					type="text"
+					autocapitalize="none"
+					autocorrect="off"
+					spellcheck="false"
+					autocomplete="username"
 					bind:value={identifier}
 					maxlength="254"
 					oninput={() => (loginErrors = clearError(loginErrors, 'identifier'))}
@@ -236,6 +240,7 @@
 				{t('welcome.username')}
 				<input
 					type="text"
+					autocapitalize="none"
 					bind:value={username}
 					oninput={() => (registerErrors = clearError(registerErrors, 'username'))}
 					required
@@ -248,6 +253,8 @@
 				{t('welcome.email')}
 				<input
 					type="email"
+					autocapitalize="none"
+					autocomplete="email"
 					bind:value={email}
 					oninput={() => (registerErrors = clearError(registerErrors, 'email'))}
 					required

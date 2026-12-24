@@ -135,6 +135,10 @@
 				{t('forgotPassword.identifier')}
 				<input
 					type="text"
+					autocapitalize="none"
+					autocorrect="off"
+					spellcheck="false"
+					autocomplete="username"
 					bind:value={identifier}
 					maxlength="254"
 					oninput={() => (requestErrors = {})}
