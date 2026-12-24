@@ -218,7 +218,8 @@
 		background: var(--paper);
 		color: var(--ink);
 		font: inherit;
-		font-size: var(--text-base);
+		/* 16px floor: iOS zooms into smaller focused fields (STO-144). */
+		font-size: max(16px, var(--text-base));
 	}
 	.primary {
 		padding: 0.6rem;
