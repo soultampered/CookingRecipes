@@ -9,16 +9,32 @@ function interpolate(template: string, vars?: Record<string, string | number>): 
 	return template.replace(/\{(\w+)\}/g, (_, key) => String(vars[key] ?? ''));
 }
 
+// No saved choice: follow the device (WebViews report it in navigator.language). Not
+// saved, so a later device-language change still applies until the user picks one.
+function deviceLocale(): Locale {
+	return typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('fr') ? 'fr' : DEFAULT_LOCALE;
+}
+
 class LocaleState {
 	current = $state<Locale>(DEFAULT_LOCALE);
 
+	constructor() {
+		this.apply(deviceLocale());
+	}
+
+	// Keeps <html lang> in step for screen readers.
+	private apply(locale: Locale) {
+		this.current = locale;
+		if (typeof document !== 'undefined') document.documentElement.lang = locale;
+	}
+
 	async restore() {
 		const { value } = await Preferences.get({ key: LOCALE_KEY });
-		if (value === 'en' || value === 'fr') this.current = value;
+		if (value === 'en' || value === 'fr') this.apply(value);
 	}
 
 	async set(locale: Locale) {
-		this.current = locale;
+		this.apply(locale);
 		await Preferences.set({ key: LOCALE_KEY, value: locale });
 	}
 }
