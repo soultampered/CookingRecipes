@@ -2,7 +2,7 @@ import { goto } from '$app/navigation';
 import { tokenStore } from './tokenStore';
 import type { User } from '$lib/types/user';
 import { getCurrentUser } from '$lib/api/auth';
-import { setAuthToken, setRefreshToken } from '$lib/api/client';
+import { setAuthToken, setRefreshToken, NetworkError, waitForOnline } from '$lib/api/client';
 import { markAuthReady } from './authReady';
 import { activePantry } from './activePantry.svelte';
 import { onForceLogout, onTokensRefreshed } from './authEvents';
@@ -34,7 +34,12 @@ class SessionState {
 		setRefreshToken(refreshToken);
 		markAuthReady();
 		try {
-			this.user = await getCurrentUser();
+			// Reads fail fast offline (STO-165), but a cold start keeps the old grace period:
+			// a phone still reconnecting shouldn't wipe a good session.
+			this.user = await getCurrentUser().catch(async (err) => {
+				if (err instanceof NetworkError && (await waitForOnline())) return getCurrentUser();
+				throw err;
+			});
 			this.token = token;
 			this.refreshToken = refreshToken;
 		} catch {

@@ -96,6 +96,10 @@ export const translations = {
 		'error.title': 'Something went wrong',
 		'error.fallback': 'That page could not be loaded.',
 		'error.backToRecipes': 'Back to Recipes',
+		'error.offlineTitle': "You're offline",
+		'error.offline': "We'll try again when you're back online.",
+		'error.tryAgain': 'Try again',
+		'offline.banner': "You're offline",
 
 		'dashboard.title': 'Dashboard',
 
@@ -760,6 +764,10 @@ export const translations = {
 		'error.title': "Une erreur s'est produite",
 		'error.fallback': 'Cette page n’a pas pu être chargée.',
 		'error.backToRecipes': 'Retour aux recettes',
+		'error.offlineTitle': 'Vous êtes hors ligne',
+		'error.offline': 'Nous réessaierons dès que vous serez de nouveau en ligne.',
+		'error.tryAgain': 'Réessayer',
+		'offline.banner': 'Vous êtes hors ligne',
 
 		'dashboard.title': 'Tableau de bord',
 

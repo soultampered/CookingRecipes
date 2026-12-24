@@ -20,6 +20,7 @@
 	import { unitSystem } from '$lib/state/unitSystem.svelte';
 	import { textScale } from '$lib/state/textScale.svelte';
 	import { keyboardInset } from '$lib/state/keyboardInset.svelte';
+	import { online } from '$lib/state/online.svelte';
 	import { revealFocused } from '$lib/utils/revealFocused';
 	import { locale, t } from '$lib/i18n/index.svelte';
 	import { onboarding } from '$lib/state/onboarding.svelte';
@@ -162,6 +163,9 @@
 
 <div class="app-shell">
 	<main bind:this={mainEl} style:padding-bottom="{keyboardInset.current}px">
+		{#if !online.current}
+			<p class="offline-banner" role="status">{t('offline.banner')}</p>
+		{/if}
 		{#if webReadOnly}
 			<p class="web-readonly" role="status">{t('web.readOnly')}</p>
 		{/if}
@@ -185,6 +189,14 @@
 <Toast />
 
 <style>
+	.offline-banner {
+		margin: 0;
+		padding: 0.5rem 1rem;
+		background: var(--ink);
+		color: var(--paper);
+		font-size: var(--text-sm);
+		text-align: center;
+	}
 	.web-readonly {
 		margin: 0;
 		padding: 0.5rem 1rem;
