@@ -556,7 +556,12 @@ export const translations = {
 		'forgotPassword.newPassword': 'New password',
 		'forgotPassword.resetting': 'Resetting…',
 		'forgotPassword.resetPassword': 'Reset password',
-		'forgotPassword.tryAgain': "Didn't get a code? Try again",
+		'forgotPassword.resend': 'Send a new code',
+		'forgotPassword.resendCooldown': 'Send a new code ({seconds}s)',
+		'forgotPassword.changeIdentifier': 'Use a different username or email',
+		'forgotPassword.invalidCode':
+			"That code didn't work. Codes expire after 10 minutes and stop working after 5 tries. Request a new one below.",
+		'forgotPassword.tooManyTries': 'Too many tries. Request a new code below.',
 		'forgotPassword.codeSent': 'If that account exists, a reset code has been sent',
 		'forgotPassword.errorRequest': 'Could not request reset code',
 		'forgotPassword.resetDone': 'Password reset — log in with your new password',
@@ -1199,7 +1204,12 @@ export const translations = {
 		'forgotPassword.newPassword': 'Nouveau mot de passe',
 		'forgotPassword.resetting': 'Réinitialisation…',
 		'forgotPassword.resetPassword': 'Réinitialiser le mot de passe',
-		'forgotPassword.tryAgain': "Vous n'avez pas reçu de code ? Réessayer",
+		'forgotPassword.resend': 'Envoyer un nouveau code',
+		'forgotPassword.resendCooldown': 'Envoyer un nouveau code ({seconds}s)',
+		'forgotPassword.changeIdentifier': "Utiliser un autre nom d'utilisateur ou courriel",
+		'forgotPassword.invalidCode':
+			"Ce code n'a pas fonctionné. Les codes expirent après 10 minutes et cessent de fonctionner après 5 essais. Demandez-en un nouveau ci-dessous.",
+		'forgotPassword.tooManyTries': "Trop d'essais. Demandez un nouveau code ci-dessous.",
 		'forgotPassword.codeSent': 'Si ce compte existe, un code de réinitialisation a été envoyé',
 		'forgotPassword.errorRequest': 'Impossible de demander le code de réinitialisation',
 		'forgotPassword.resetDone':

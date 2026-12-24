@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { requestPasswordReset, resetPassword } from '$lib/api/auth';
@@ -18,12 +19,45 @@
 	let newPassword = $state('');
 	let resetting = $state(false);
 
+	// Server: codes die after 5 wrong tries; a new code can't be sent within 60s of the last.
+	const MAX_TRIES = 5;
+	const RESEND_COOLDOWN_SECONDS = 60;
+	let failedTries = $state(0);
+	let sentTo = '';
+	let resending = $state(false);
+	let cooldownRemaining = $state(0);
+	let cooldownInterval: ReturnType<typeof setInterval> | undefined;
+
+	function startCooldown(seconds: number) {
+		cooldownRemaining = seconds;
+		clearInterval(cooldownInterval);
+		cooldownInterval = setInterval(() => {
+			cooldownRemaining -= 1;
+			if (cooldownRemaining <= 0) clearInterval(cooldownInterval);
+		}, 1000);
+	}
+
+	onDestroy(() => clearInterval(cooldownInterval));
+
+	function codeSent() {
+		toast.push(t('forgotPassword.codeSent'), 'info');
+		sentTo = identifier.trim().toLowerCase();
+		failedTries = 0;
+		code = '';
+		startCooldown(RESEND_COOLDOWN_SECONDS);
+	}
+
 	async function handleRequest(event: SubmitEvent) {
 		event.preventDefault();
+		// The server silently drops a resend inside the cooldown, so go back to the code step instead.
+		if (cooldownRemaining > 0 && identifier.trim().toLowerCase() === sentTo) {
+			stage = 'reset';
+			return;
+		}
 		requesting = true;
 		try {
 			await requestPasswordReset(identifier);
-			toast.push(t('forgotPassword.codeSent'), 'info');
+			codeSent();
 			stage = 'reset';
 		} catch (err) {
 			toast.push(err instanceof ApiError ? err.message : t('forgotPassword.errorRequest'));
@@ -40,9 +74,28 @@
 			toast.push(t('forgotPassword.resetDone'), 'info');
 			await goto('/welcome');
 		} catch (err) {
-			toast.push(err instanceof ApiError ? err.message : t('forgotPassword.errorReset'));
+			if (err instanceof ApiError && err.code === 'INVALID_RESET') {
+				failedTries += 1;
+				toast.push(t(failedTries >= MAX_TRIES ? 'forgotPassword.tooManyTries' : 'forgotPassword.invalidCode'));
+			} else {
+				toast.push(err instanceof ApiError ? err.message : t('forgotPassword.errorReset'));
+			}
 		} finally {
 			resetting = false;
+		}
+	}
+
+	async function handleResend() {
+		if (cooldownRemaining > 0) return;
+		resending = true;
+		try {
+			await requestPasswordReset(identifier);
+			codeSent();
+		} catch (err) {
+			if (err instanceof ApiError && err.status === 429) startCooldown(RESEND_COOLDOWN_SECONDS);
+			toast.push(err instanceof ApiError ? err.message : t('forgotPassword.errorRequest'));
+		} finally {
+			resending = false;
 		}
 	}
 </script>
@@ -98,8 +151,15 @@
 				{resetting ? t('forgotPassword.resetting') : t('forgotPassword.resetPassword')}
 			</button>
 		</form>
+		<button type="button" class="link" onclick={handleResend} disabled={resending || cooldownRemaining > 0}>
+			{resending
+				? t('forgotPassword.sending')
+				: cooldownRemaining > 0
+					? t('forgotPassword.resendCooldown', { seconds: cooldownRemaining })
+					: t('forgotPassword.resend')}
+		</button>
 		<button type="button" class="link" onclick={() => (stage = 'request')}>
-			{t('forgotPassword.tryAgain')}
+			{t('forgotPassword.changeIdentifier')}
 		</button>
 		<a class="link" href="/welcome">{t('forgotPassword.backToLogin')}</a>
 	{/if}
