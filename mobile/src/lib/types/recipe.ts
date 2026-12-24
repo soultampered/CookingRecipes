@@ -49,5 +49,5 @@ export type NewRecipe = Omit<Recipe, '_id' | 'createdAt' | 'updatedAt'>;
 export interface MissingIngredient {
 	name: string;
 	needed: number;
-	unit?: string;
+	unit?: Unit;
 }
