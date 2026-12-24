@@ -68,7 +68,8 @@ export function rateLimit(options: { windowMs: number; max: number; prefix: stri
         if (bucket.count >= max) {
             const retryAfterSeconds = Math.ceil((bucket.resetAt - now) / 1000);
             c.header("Retry-After", String(retryAfterSeconds));
-            return c.json({ error: "Too many requests, please try again later" }, 429);
+            // In the body too: browsers hide Retry-After from cross-origin callers.
+            return c.json({ error: "Too many requests, please try again later", code: "RATE_LIMITED", retryAfterSeconds }, 429);
         }
 
         bucket.count += 1;
