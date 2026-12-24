@@ -7,9 +7,12 @@
 	import { ApiError } from '$lib/api/client';
 	import { t } from '$lib/i18n/index.svelte';
 	import { errorText } from '$lib/i18n/apiError';
+	import { isCode, focusFirstInvalid, type FieldErrors } from '$lib/utils/authValidation';
 
 	let code = $state('');
 	let verifying = $state(false);
+	let errors = $state<FieldErrors>({});
+	let form = $state<HTMLFormElement>();
 	let resending = $state(false);
 	let cooldownRemaining = $state(0);
 	let cooldownInterval: ReturnType<typeof setInterval> | undefined;
@@ -34,13 +37,20 @@
 
 	async function handleVerify(event: SubmitEvent) {
 		event.preventDefault();
+		errors = isCode(code) ? {} : { code: 'authForm.codeInvalid' };
+		if (errors.code) return focusFirstInvalid(form);
 		verifying = true;
 		try {
 			const user = await verifyEmail(code);
 			session.setUser(user);
 			await goto('/dashboard');
 		} catch (err) {
-			toast.push(errorText(err, 'verifyEmail.errorVerify'));
+			if (err instanceof ApiError && err.code === 'INVALID_CODE') {
+				errors = { code: 'errors.INVALID_CODE' };
+				focusFirstInvalid(form);
+			} else {
+				toast.push(errorText(err, 'verifyEmail.errorVerify'));
+			}
 		} finally {
 			verifying = false;
 		}
@@ -76,7 +86,7 @@
 		{t('verifyEmail.hint', { email: session.user?.email ?? t('verifyEmail.yourEmail') })}
 	</p>
 
-	<form onsubmit={handleVerify}>
+	<form onsubmit={handleVerify} novalidate bind:this={form}>
 		<label>
 			{t('verifyEmail.codeLabel')}
 			<input
@@ -84,9 +94,13 @@
 				inputmode="numeric"
 				maxlength="6"
 				bind:value={code}
+				oninput={() => (errors = {})}
 				autocomplete="one-time-code"
 				required
+				aria-invalid={!!errors.code}
+				aria-describedby={errors.code ? 'code-error' : undefined}
 			/>
+			{#if errors.code}<span class="field-error" id="code-error">{t(errors.code)}</span>{/if}
 		</label>
 		<button type="submit" disabled={verifying}>
 			{verifying ? t('verifyEmail.verifying') : t('verifyEmail.verify')}
@@ -138,6 +152,13 @@
 		text-align: center;
 		background: var(--paper-raised);
 		color: var(--ink);
+	}
+	input[aria-invalid='true'] {
+		border-color: var(--bad);
+	}
+	.field-error {
+		color: var(--bad);
+		font-size: 0.78rem;
 	}
 	button[type='submit'] {
 		padding: 0.7rem;
