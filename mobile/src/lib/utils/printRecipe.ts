@@ -1,29 +1,25 @@
 import { Capacitor } from '@capacitor/core';
-import { Share } from '@capacitor/share';
-import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
-import type { Recipe } from '$lib/types/recipe';
-import { formatQuantity, tidyUnit } from './quantity';
+import type { Recipe, RecipeIngredient } from '$lib/types/recipe';
+import { formatQuantity } from './quantity';
+import { RecipePrint } from '$lib/native/recipePrint';
 
-// Web prints a clean page; native shares an .html file (WebView print() is a no-op).
+// Web prints via a hidden iframe; native opens the OS print dialog (WebView print() is a no-op).
 export interface PrintableRecipe {
 	recipe: Recipe;
 	names: Record<string, string>;
 	scale: number;
-	unitLabel: (unit: string) => string;
+	// Scaled amount + unit exactly as the recipe page shows it.
+	amount: (ing: RecipeIngredient) => string;
 	labels: { ingredients: string; instructions: string; servings: string };
+	anchor?: { x: number; y: number; width: number; height: number };
 }
 
 function escape(s: string): string {
 	return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 }
 
-function ingredientLines({ recipe, names, scale, unitLabel }: PrintableRecipe): string[] {
-	return recipe.ingredients.map((ing) => {
-		const tidy = ing.unit ? tidyUnit(ing.quantity * scale, ing.unit) : null;
-		const qty = formatQuantity(tidy ? tidy.quantity : ing.quantity * scale);
-		const unit = tidy ? ` ${unitLabel(tidy.unit)}` : '';
-		return `${qty}${unit} ${names[ing.inventoryItemId] ?? ''}`.trim();
-	});
+function ingredientLines({ recipe, names, amount }: PrintableRecipe): string[] {
+	return recipe.ingredients.map((ing) => `${amount(ing)} ${names[ing.inventoryItemId] ?? ''}`.trim());
 }
 
 export function recipeHtml(p: PrintableRecipe): string {
@@ -47,19 +43,7 @@ ${servings}
 </body></html>`;
 }
 
-export function recipeText(p: PrintableRecipe): string {
-	return [
-		p.recipe.title,
-		'',
-		`${p.labels.ingredients}:`,
-		...ingredientLines(p).map((l) => `• ${l}`),
-		'',
-		`${p.labels.instructions}:`,
-		...p.recipe.instructions.map((s, i) => `${i + 1}. ${s}`)
-	].join('\n');
-}
-
-export async function printOrShareRecipe(p: PrintableRecipe): Promise<void> {
+export async function printRecipe(p: PrintableRecipe): Promise<void> {
 	const html = recipeHtml(p);
 	if (!Capacitor.isNativePlatform()) {
 		const frame = document.createElement('iframe');
@@ -74,12 +58,5 @@ export async function printOrShareRecipe(p: PrintableRecipe): Promise<void> {
 		setTimeout(() => frame.remove(), 1000);
 		return;
 	}
-	const slug = p.recipe.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'recipe';
-	const file = await Filesystem.writeFile({
-		path: `${slug}.html`,
-		data: html,
-		directory: Directory.Cache,
-		encoding: Encoding.UTF8
-	});
-	await Share.share({ title: p.recipe.title, text: recipeText(p), files: [file.uri] });
+	await RecipePrint.print({ html, jobName: p.recipe.title, anchor: p.anchor });
 }

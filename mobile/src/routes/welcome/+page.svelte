@@ -1,17 +1,40 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { login, register, verifyLoginCode } from '$lib/api/auth';
 	import { session } from '$lib/state/session.svelte';
 	import { toast } from '$lib/state/toast.svelte';
-	import { ApiError } from '$lib/api/client';
 	import { t } from '$lib/i18n/index.svelte';
+	import type { TranslationKey } from '$lib/i18n/translations';
+	import LanguageSwitch from '$lib/components/LanguageSwitch.svelte';
+	import { errorText } from '$lib/i18n/apiError';
 	import type { User } from '$lib/types/user';
-	import { PASSWORD_PATTERN } from '$lib/passwordPolicy';
+	import { ApiError } from '$lib/api/client';
+	import {
+		isEmail,
+		isStrongPassword,
+		isCode,
+		focusFirstInvalid,
+		USERNAME_MAX,
+		PASSWORD_MAX,
+		type FieldErrors
+	} from '$lib/utils/authValidation';
+
+	// Back to the page that sent us here (STO-164). Same-origin paths only, so "//host" or
+	// "/\host" can't bounce the user off-site.
+	function nextPath(): string {
+		const next = page.url.searchParams.get('next');
+		if (!next?.startsWith('/')) return '/dashboard';
+		const url = new URL(next, page.url.origin);
+		// Auth screens aren't destinations; postAuthRedirect already routes unverified users.
+		if (url.origin !== page.url.origin || ['/welcome', '/verify-email'].includes(url.pathname)) return '/dashboard';
+		return url.pathname + url.search;
+	}
 
 	function postAuthRedirect(user: User) {
 		if (user.mustResetPassword) return goto('/forgot-password?required=1');
 		if (!user.emailVerified) return goto('/verify-email');
-		return goto('/dashboard');
+		return goto(nextPath());
 	}
 
 	let mode = $state<'login' | 'register'>('login');
@@ -23,13 +46,42 @@
 	let challengeId = $state<string | null>(null);
 	let loginCode = $state('');
 
+	// The server has cancelled the challenge: only a fresh password step can get a new code.
+	const DEAD_CHALLENGE = new Map<string, TranslationKey>([
+		['CODE_EXPIRED', 'welcome.codeExpired'],
+		['TOO_MANY_ATTEMPTS', 'welcome.tooManyCodeTries'],
+		['CHALLENGE_GONE', 'welcome.challengeGone']
+	]);
+
 	let username = $state('');
 	let email = $state('');
 	let registerPassword = $state('');
 	let registering = $state(false);
 
+	let loginErrors = $state<FieldErrors>({});
+	let codeErrors = $state<FieldErrors>({});
+	let registerErrors = $state<FieldErrors>({});
+	let loginForm = $state<HTMLFormElement>();
+	let codeForm = $state<HTMLFormElement>();
+	let registerForm = $state<HTMLFormElement>();
+
+	// Clears a field's message as soon as it's edited. "Username or email taken" is one
+	// error shown on both fields, so editing either clears both.
+	function clearError(errors: FieldErrors, field: string): FieldErrors {
+		if (!(field in errors)) return errors;
+		const dup = errors[field] === 'errors.DUPLICATE_NAME';
+		return Object.fromEntries(
+			Object.entries(errors).filter(([k, v]) => k !== field && !(dup && v === 'errors.DUPLICATE_NAME'))
+		) as FieldErrors;
+	}
+
 	async function handleLogin(event: SubmitEvent) {
 		event.preventDefault();
+		const next: FieldErrors = {};
+		if (!identifier.trim()) next.identifier = 'authForm.identifierRequired';
+		if (!loginPassword) next.password = 'authForm.passwordRequired';
+		loginErrors = next;
+		if (Object.keys(next).length) return focusFirstInvalid(loginForm);
 		loggingIn = true;
 		try {
 			const result = await login({ identifier, password: loginPassword });
@@ -41,7 +93,7 @@
 			await session.signIn(result);
 			await postAuthRedirect(result.user);
 		} catch (err) {
-			toast.push(err instanceof ApiError ? err.message : t('welcome.errorLogin'));
+			toast.push(errorText(err, 'welcome.errorLogin'));
 		} finally {
 			loggingIn = false;
 		}
@@ -50,13 +102,23 @@
 	async function handleVerifyCode(event: SubmitEvent) {
 		event.preventDefault();
 		if (!challengeId) return;
+		codeErrors = isCode(loginCode) ? {} : { code: 'authForm.codeInvalid' };
+		if (codeErrors.code) return focusFirstInvalid(codeForm);
 		loggingIn = true;
 		try {
 			const result = await verifyLoginCode(challengeId, loginCode.trim());
 			await session.signIn(result);
 			await postAuthRedirect(result.user);
 		} catch (err) {
-			toast.push(err instanceof ApiError ? err.message : t('welcome.errorLogin'));
+			const dead = err instanceof ApiError && err.code ? DEAD_CHALLENGE.get(err.code) : undefined;
+			if (dead) {
+				// Back to the password step; identifier and password stay filled in.
+				challengeId = null;
+				loginCode = '';
+				toast.push(t(dead));
+			} else {
+				toast.push(errorText(err, 'welcome.errorLogin'));
+			}
 		} finally {
 			loggingIn = false;
 		}
@@ -64,13 +126,32 @@
 
 	async function handleRegister(event: SubmitEvent) {
 		event.preventDefault();
+		const next: FieldErrors = {};
+		if (!username.trim()) next.username = 'authForm.usernameRequired';
+		else if (username.trim().length > USERNAME_MAX) next.username = 'authForm.usernameTooLong';
+		if (!email.trim()) next.email = 'authForm.emailRequired';
+		else if (!isEmail(email)) next.email = 'authForm.emailInvalid';
+		if (!registerPassword) next.password = 'authForm.passwordRequired';
+		else if (registerPassword.length > PASSWORD_MAX) next.password = 'authForm.passwordTooLong';
+		else if (!isStrongPassword(registerPassword)) next.password = 'errors.WEAK_PASSWORD';
+		registerErrors = next;
+		if (Object.keys(next).length) return focusFirstInvalid(registerForm);
 		registering = true;
 		try {
 			const result = await register({ username, email, password: registerPassword });
 			await session.signIn(result);
 			await postAuthRedirect(result.user);
 		} catch (err) {
-			toast.push(err instanceof ApiError ? err.message : t('welcome.errorRegister'));
+			// The server can't say which of the two is taken, so both fields get the message.
+			if (err instanceof ApiError && err.code === 'DUPLICATE_NAME') {
+				registerErrors = { username: 'errors.DUPLICATE_NAME', email: 'errors.DUPLICATE_NAME' };
+				focusFirstInvalid(registerForm);
+			} else if (err instanceof ApiError && err.code === 'WEAK_PASSWORD') {
+				registerErrors = { password: 'errors.WEAK_PASSWORD' };
+				focusFirstInvalid(registerForm);
+			} else {
+				toast.push(errorText(err, 'welcome.errorRegister'));
+			}
 		} finally {
 			registering = false;
 		}
@@ -78,6 +159,7 @@
 </script>
 
 <div class="welcome">
+	<LanguageSwitch />
 	<h1>{t('welcome.brand')}</h1>
 
 	<div class="tabs">
@@ -90,7 +172,7 @@
 	</div>
 
 	{#if mode === 'login' && challengeId}
-		<form onsubmit={handleVerifyCode}>
+		<form onsubmit={handleVerifyCode} novalidate bind:this={codeForm}>
 			<p class="code-title">{t('welcome.codeTitle')}</p>
 			<small>{t('welcome.codeHint')}</small>
 			<label>
@@ -99,11 +181,14 @@
 					type="text"
 					inputmode="numeric"
 					autocomplete="one-time-code"
-					pattern="[0-9]{6}"
 					maxlength="6"
 					bind:value={loginCode}
+					oninput={() => (codeErrors = clearError(codeErrors, 'code'))}
 					required
+					aria-invalid={!!codeErrors.code}
+					aria-describedby={codeErrors.code ? 'code-error' : undefined}
 				/>
+				{#if codeErrors.code}<span class="field-error" id="code-error">{t(codeErrors.code)}</span>{/if}
 			</label>
 			<button type="submit" disabled={loggingIn}>
 				{loggingIn ? t('welcome.verifying') : t('welcome.verify')}
@@ -113,14 +198,36 @@
 			{t('welcome.backToLogin')}
 		</button>
 	{:else if mode === 'login'}
-		<form onsubmit={handleLogin}>
+		<form onsubmit={handleLogin} novalidate bind:this={loginForm}>
 			<label>
 				{t('welcome.identifier')}
-				<input type="text" bind:value={identifier} required />
+				<input
+					type="text"
+					autocapitalize="none"
+					autocorrect="off"
+					spellcheck="false"
+					autocomplete="username"
+					bind:value={identifier}
+					maxlength="254"
+					oninput={() => (loginErrors = clearError(loginErrors, 'identifier'))}
+					required
+					aria-invalid={!!loginErrors.identifier}
+					aria-describedby={loginErrors.identifier ? 'identifier-error' : undefined}
+				/>
+				{#if loginErrors.identifier}<span class="field-error" id="identifier-error">{t(loginErrors.identifier)}</span>{/if}
 			</label>
 			<label>
 				{t('welcome.password')}
-				<input type="password" bind:value={loginPassword} required />
+				<input
+					type="password"
+					bind:value={loginPassword}
+					maxlength={PASSWORD_MAX}
+					oninput={() => (loginErrors = clearError(loginErrors, 'password'))}
+					required
+					aria-invalid={!!loginErrors.password}
+					aria-describedby={loginErrors.password ? 'login-password-error' : undefined}
+				/>
+				{#if loginErrors.password}<span class="field-error" id="login-password-error">{t(loginErrors.password)}</span>{/if}
 			</label>
 			<button type="submit" disabled={loggingIn}>
 				{loggingIn ? t('welcome.loggingIn') : t('welcome.login')}
@@ -128,26 +235,49 @@
 		</form>
 		<a class="link" href="/forgot-password">{t('welcome.forgotPassword')}</a>
 	{:else}
-		<form onsubmit={handleRegister}>
+		<form onsubmit={handleRegister} novalidate bind:this={registerForm}>
 			<label>
 				{t('welcome.username')}
-				<input type="text" bind:value={username} required />
+				<input
+					type="text"
+					autocapitalize="none"
+					bind:value={username}
+					oninput={() => (registerErrors = clearError(registerErrors, 'username'))}
+					required
+					aria-invalid={!!registerErrors.username}
+					aria-describedby={registerErrors.username ? 'username-error' : undefined}
+				/>
+				{#if registerErrors.username}<span class="field-error" id="username-error">{t(registerErrors.username)}</span>{/if}
 			</label>
 			<label>
 				{t('welcome.email')}
-				<input type="email" bind:value={email} required />
+				<input
+					type="email"
+					autocapitalize="none"
+					autocomplete="email"
+					bind:value={email}
+					oninput={() => (registerErrors = clearError(registerErrors, 'email'))}
+					required
+					aria-invalid={!!registerErrors.email}
+					aria-describedby={registerErrors.email ? 'email-error' : undefined}
+				/>
+				{#if registerErrors.email}<span class="field-error" id="email-error">{t(registerErrors.email)}</span>{/if}
 			</label>
 			<label>
 				{t('welcome.password')}
 				<input
 					type="password"
 					bind:value={registerPassword}
+					oninput={() => (registerErrors = clearError(registerErrors, 'password'))}
 					required
-					minlength="8"
-					pattern={PASSWORD_PATTERN}
-					title={t('welcome.passwordHint')}
+					aria-invalid={!!registerErrors.password}
+					aria-describedby={registerErrors.password ? 'register-password-error' : 'password-hint'}
 				/>
-				<small>{t('welcome.passwordHint')}</small>
+				{#if registerErrors.password}
+					<span class="field-error" id="register-password-error">{t(registerErrors.password)}</span>
+				{:else}
+					<small id="password-hint">{t('welcome.passwordHint')}</small>
+				{/if}
 			</label>
 			<button type="submit" disabled={registering}>
 				{registering ? t('welcome.creating') : t('welcome.createAccount')}
@@ -210,6 +340,13 @@
 		font-size: 1rem;
 		background: var(--paper-raised);
 		color: var(--ink);
+	}
+	input[aria-invalid='true'] {
+		border-color: var(--bad);
+	}
+	.field-error {
+		color: var(--bad);
+		font-size: 0.78rem;
 	}
 	button[type='submit'] {
 		padding: 0.7rem;

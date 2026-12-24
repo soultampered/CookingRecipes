@@ -2,9 +2,9 @@
 	import { writes } from '$lib/state/writes.svelte';
 	import { goto, invalidate } from '$app/navigation';
 	import { INVENTORY_CATEGORIES, type Inventory } from '$lib/types/inventory';
-	import { listShoppingLists, addItem } from '$lib/api/shoppingLists';
+	import { addItem } from '$lib/api/shoppingLists';
+	import ListPicker from '$lib/components/ListPicker.svelte';
 	import { deleteInventoryItem } from '$lib/api/inventory';
-	import type { ShoppingList } from '$lib/types/shoppingList';
 	import { ApiError } from '$lib/api/client';
 	import { toast } from '$lib/state/toast.svelte';
 	import { expirySettings } from '$lib/state/expirySettings.svelte';
@@ -16,6 +16,7 @@
 	import { inventoryOrder } from '$lib/state/inventoryOrder.svelte';
 	import { inventorySortMode, type InventorySortMode } from '$lib/state/inventorySortMode.svelte';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
+	import SearchInput from '$lib/components/SearchInput.svelte';
 	import PullToRefresh from '$lib/components/PullToRefresh.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import EditModeToggle from '$lib/components/EditModeToggle.svelte';
@@ -58,9 +59,6 @@
 	}
 
 	let quickAddItem = $state<Inventory | null>(null);
-	let shoppingLists = $state<ShoppingList[] | null>(null);
-	let loadingLists = $state(false);
-	let addingToListId = $state<string | null>(null);
 	const swipe = swipeToDelete();
 	const drag = dragToReorder();
 	// Drag needs Edit mode and custom sort; swipe/tap only outside Edit mode.
@@ -109,32 +107,15 @@
 	}
 
 
-	async function openQuickAdd(item: Inventory) {
-		quickAddItem = item;
-		if (!shoppingLists) {
-			loadingLists = true;
-			try {
-				shoppingLists = await listShoppingLists();
-			} catch (err) {
-				toast.push(err instanceof ApiError ? err.message : t('inventory.errorLoadLists'));
-				quickAddItem = null;
-			} finally {
-				loadingLists = false;
-			}
-		}
-	}
-
 	async function quickAddToList(listId: string) {
 		if (!quickAddItem) return;
-		addingToListId = listId;
 		try {
 			await addItem(listId, { name: quickAddItem.name, quantity: 1 });
 			toast.push(t('inventory.addedToList', { name: quickAddItem.name }), 'info');
 			quickAddItem = null;
 		} catch (err) {
 			toast.push(err instanceof ApiError ? err.message : t('inventory.errorAddItem'));
-		} finally {
-			addingToListId = null;
+			throw err;
 		}
 	}
 </script>
@@ -155,13 +136,9 @@
 	</div>
 
 	<div class="search-row">
-		<input
-			type="search"
-			class="search-input"
-			placeholder={t('inventory.searchPlaceholder')}
-			bind:value={searchQuery}
-			aria-label={t('inventory.searchPlaceholder')}
-		/>
+		<div class="search-input">
+			<SearchInput bind:value={searchQuery} placeholder={t('inventory.searchPlaceholder')} --search-font-size="0.9rem" />
+		</div>
 		<select
 			class="sort-select"
 			value={inventorySortMode.current}
@@ -215,6 +192,7 @@
 				<div
 					class="item-drag-row"
 					class:dragging={drag.isDragging(item._id)}
+					class:reorderable={editing}
 					use:registerItemRef={item._id}
 					style:transform={`translateY(${drag.offsetFor(
 						item._id,
@@ -282,7 +260,7 @@
 									type="button"
 									class="low-stock-badge"
 									disabled={editing || !writes.allowed}
-									onclick={() => openQuickAdd(item)}
+									onclick={() => (quickAddItem = item)}
 								>
 									{t('inventory.lowBadge')}
 								</button>
@@ -310,43 +288,12 @@
 </PullToRefresh>
 
 {#if quickAddItem}
-	<div
-		class="backdrop"
-		role="presentation"
-		onclick={() => (quickAddItem = null)}
-		onkeydown={(e) => e.key === 'Escape' && (quickAddItem = null)}
-	>
-		<div
-			class="picker"
-			role="dialog"
-			aria-modal="true"
-			tabindex="-1"
-			onclick={(e) => e.stopPropagation()}
-		>
-			<h2>{t('inventory.addToListTitle', { name: quickAddItem.name })}</h2>
-			{#if loadingLists}
-				<p class="hint">{t('inventory.loadingLists')}</p>
-			{:else if !shoppingLists || shoppingLists.length === 0}
-				<p class="hint">{t('inventory.noLists')}</p>
-			{:else}
-				<div class="list-options">
-					{#each shoppingLists as list (list._id)}
-						<button
-							type="button"
-							class="list-option"
-							onclick={() => quickAddToList(list._id!)}
-							disabled={addingToListId === list._id}
-						>
-							{addingToListId === list._id ? t('common.adding') : list.name}
-						</button>
-					{/each}
-				</div>
-			{/if}
-			<button type="button" class="outline" onclick={() => (quickAddItem = null)}>
-				{t('common.cancel')}
-			</button>
-		</div>
-	</div>
+	<ListPicker
+		title={t('inventory.addToListTitle', { name: quickAddItem.name })}
+		defaultName={t('listPicker.defaultName')}
+		onPick={quickAddToList}
+		onClose={() => (quickAddItem = null)}
+	/>
 {/if}
 
 <ConfirmModal
@@ -398,12 +345,6 @@
 	.search-input {
 		flex: 1;
 		min-width: 0;
-		padding: 0.55rem 0.7rem;
-		border: 1px solid var(--line);
-		border-radius: 8px;
-		font-size: 0.9rem;
-		background: var(--paper-raised);
-		color: var(--ink);
 	}
 	.sort-select {
 		flex: 0 0 auto;
@@ -548,54 +489,6 @@
 		border-color: var(--warn);
 		background: var(--warn-soft);
 		color: var(--warn);
-	}
-	.backdrop {
-		position: fixed;
-		inset: 0;
-		background: rgba(0, 0, 0, 0.45);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		padding: 1.25rem;
-		z-index: 100;
-	}
-	.picker {
-		width: 100%;
-		max-width: 340px;
-		background: var(--paper-raised);
-		border: 1px solid var(--line);
-		border-radius: 12px;
-		padding: 1.25rem;
-		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
-	}
-	.picker h2 {
-		margin: 0;
-		font-size: 1rem;
-	}
-	.list-options {
-		display: flex;
-		flex-direction: column;
-		gap: 0.4rem;
-	}
-	.list-option {
-		text-align: left;
-		padding: 0.6rem 0.7rem;
-		border-radius: 8px;
-		border: 1px solid var(--line);
-		background: var(--paper);
-		color: var(--ink);
-		cursor: pointer;
-	}
-	.picker .outline {
-		padding: 0.6rem;
-		border-radius: 8px;
-		border: 1px solid var(--line);
-		background: var(--paper-raised);
-		color: var(--ink);
-		font-weight: 600;
-		cursor: pointer;
 	}
 	.dot {
 		width: 7px;

@@ -6,14 +6,14 @@
 	import { toast } from '$lib/state/toast.svelte';
 	import { ApiError } from '$lib/api/client';
 	import { t } from '$lib/i18n/index.svelte';
-
-	// Matches the backend's RESEND_COOLDOWN_MS (api/src/services/auth.service.ts). A generic
-	// "wait a bit" toast on a 429 doesn't tell the user how long, and doesn't stop them
-	// immediately re-tapping into the same error — a visible countdown does both.
-	const RESEND_COOLDOWN_SECONDS = 60;
+	import LanguageSwitch from '$lib/components/LanguageSwitch.svelte';
+	import { errorText } from '$lib/i18n/apiError';
+	import { isCode, focusFirstInvalid, type FieldErrors } from '$lib/utils/authValidation';
 
 	let code = $state('');
 	let verifying = $state(false);
+	let errors = $state<FieldErrors>({});
+	let form = $state<HTMLFormElement>();
 	let resending = $state(false);
 	let cooldownRemaining = $state(0);
 	let cooldownInterval: ReturnType<typeof setInterval> | undefined;
@@ -29,15 +29,29 @@
 
 	onDestroy(() => clearInterval(cooldownInterval));
 
+	// The server says when resend opens up (signup and each resend start a cooldown).
+	$effect(() => {
+		const at = session.user?.resendAvailableAt;
+		const seconds = at ? Math.ceil((Date.parse(at) - Date.now()) / 1000) : 0;
+		if (seconds > 0) startCooldown(seconds);
+	});
+
 	async function handleVerify(event: SubmitEvent) {
 		event.preventDefault();
+		errors = isCode(code) ? {} : { code: 'authForm.codeInvalid' };
+		if (errors.code) return focusFirstInvalid(form);
 		verifying = true;
 		try {
 			const user = await verifyEmail(code);
 			session.setUser(user);
 			await goto('/dashboard');
 		} catch (err) {
-			toast.push(err instanceof ApiError ? err.message : t('verifyEmail.errorVerify'));
+			if (err instanceof ApiError && err.code === 'INVALID_CODE') {
+				errors = { code: 'errors.INVALID_CODE' };
+				focusFirstInvalid(form);
+			} else {
+				toast.push(errorText(err, 'verifyEmail.errorVerify'));
+			}
 		} finally {
 			verifying = false;
 		}
@@ -52,14 +66,15 @@
 		if (cooldownRemaining > 0) return;
 		resending = true;
 		try {
-			await resendCode();
+			const { resendAvailableAt } = await resendCode();
 			toast.push(t('verifyEmail.codeSent'), 'info');
-			startCooldown(RESEND_COOLDOWN_SECONDS);
+			if (session.user) session.setUser({ ...session.user, resendAvailableAt });
 		} catch (err) {
-			// Already on cooldown server-side (429) — sync the UI to match instead of leaving
-			// the button tappable into the same error again.
-			if (err instanceof ApiError && err.status === 429) startCooldown(RESEND_COOLDOWN_SECONDS);
-			toast.push(err instanceof ApiError ? err.message : t('verifyEmail.errorResend'));
+			// 429: sync the countdown to the server's wait. The cooldown one needs no toast.
+			if (err instanceof ApiError && err.retryAfterSeconds) startCooldown(err.retryAfterSeconds);
+			if (!(err instanceof ApiError && err.code === 'COOLDOWN_ACTIVE')) {
+				toast.push(errorText(err, 'verifyEmail.errorResend'));
+			}
 		} finally {
 			resending = false;
 		}
@@ -67,12 +82,13 @@
 </script>
 
 <div class="verify">
+	<LanguageSwitch />
 	<h1>{t('verifyEmail.title')}</h1>
 	<p class="hint">
 		{t('verifyEmail.hint', { email: session.user?.email ?? t('verifyEmail.yourEmail') })}
 	</p>
 
-	<form onsubmit={handleVerify}>
+	<form onsubmit={handleVerify} novalidate bind:this={form}>
 		<label>
 			{t('verifyEmail.codeLabel')}
 			<input
@@ -80,9 +96,13 @@
 				inputmode="numeric"
 				maxlength="6"
 				bind:value={code}
+				oninput={() => (errors = {})}
 				autocomplete="one-time-code"
 				required
+				aria-invalid={!!errors.code}
+				aria-describedby={errors.code ? 'code-error' : undefined}
 			/>
+			{#if errors.code}<span class="field-error" id="code-error">{t(errors.code)}</span>{/if}
 		</label>
 		<button type="submit" disabled={verifying}>
 			{verifying ? t('verifyEmail.verifying') : t('verifyEmail.verify')}
@@ -134,6 +154,13 @@
 		text-align: center;
 		background: var(--paper-raised);
 		color: var(--ink);
+	}
+	input[aria-invalid='true'] {
+		border-color: var(--bad);
+	}
+	.field-error {
+		color: var(--bad);
+		font-size: 0.78rem;
 	}
 	button[type='submit'] {
 		padding: 0.7rem;

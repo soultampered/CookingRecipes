@@ -11,7 +11,7 @@
 	import { prepareRecipe } from '$lib/api/recipes';
 	import { features } from '$lib/state/features.svelte';
 	import RecipeRating from '$lib/components/RecipeRating.svelte';
-	import { printOrShareRecipe } from '$lib/utils/printRecipe';
+	import { printRecipe } from '$lib/utils/printRecipe';
 	import { photoUrl } from '$lib/api/client';
 	import CollectionPicker from '$lib/components/CollectionPicker.svelte';
 	import ShareLinkSheet from '$lib/components/ShareLinkSheet.svelte';
@@ -23,16 +23,18 @@
 
 	const UNIT_SYSTEMS: UnitSystem[] = ['original', 'metric', 'imperial'];
 
-	// Display-only conversion of the scaled amount.
-	function displayAmount(ing: RecipeIngredient): string {
+	// Display-only conversion of the scaled amount. Number and unit render in separate
+	// columns so scaling only changes the number (STO-150).
+	function displayAmount(ing: RecipeIngredient): { amount: string; unit: string } {
 		const quantity = ing.quantity * scale;
-		if (!ing.unit) return formatQuantity(quantity);
+		if (!ing.unit) return { amount: formatQuantity(quantity), unit: '' };
 		const shown = toSystem(quantity, ing.unit, features.has('unitToggle') ? unitSystem.current : 'original');
-		if (shown.unit !== ing.unit) return `${formatApprox(shown.quantity)} ${tRaw('unit', shown.unit)}`;
+		if (shown.unit !== ing.unit) return { amount: formatApprox(shown.quantity), unit: tRaw('unit', shown.unit) };
 		const tidy = tidyUnit(shown.quantity, shown.unit);
-		return `${formatQuantity(tidy.quantity)} ${tRaw('unit', tidy.unit)}`;
+		return { amount: formatQuantity(tidy.quantity), unit: tRaw('unit', tidy.unit) };
 	}
-	import { listShoppingLists, addItem } from '$lib/api/shoppingLists';
+	import { addItems } from '$lib/api/shoppingLists';
+	import ListPicker from '$lib/components/ListPicker.svelte';
 	import { ApiError } from '$lib/api/client';
 	import { toast } from '$lib/state/toast.svelte';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
@@ -42,7 +44,6 @@
 	import { recipeOrder } from '$lib/state/recipeOrder.svelte';
 	import type { MissingIngredient } from '$lib/types/recipe';
 	import { findSubstitution } from '$lib/data/substitutions';
-	import type { ShoppingList } from '$lib/types/shoppingList';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -61,12 +62,17 @@
 	let swipeStartX = 0;
 	let swipeStartY = 0;
 
+	// The action row scrolls sideways itself (STO-149); a swipe there isn't prev/next.
+	let swipeOnActions = false;
+
 	function onSwipeStart(e: PointerEvent) {
 		swipeStartX = e.clientX;
 		swipeStartY = e.clientY;
+		swipeOnActions = e.target instanceof Element && !!e.target.closest('.header-actions');
 	}
 
 	function onSwipeEnd(e: PointerEvent) {
+		if (swipeOnActions) return;
 		const dx = e.clientX - swipeStartX;
 		const dy = e.clientY - swipeStartY;
 		if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
@@ -155,13 +161,23 @@
 		}
 	}
 
-	async function handlePrint() {
+	// A double tap would otherwise open two print dialogs.
+	let printing = false;
+
+	async function handlePrint(event: MouseEvent) {
+		if (printing) return;
+		printing = true;
+		const r = (event.currentTarget as HTMLElement).getBoundingClientRect();
 		try {
-			await printOrShareRecipe({
+			await printRecipe({
 				recipe: data.recipe,
 				names: data.inventoryNames,
 				scale,
-				unitLabel: (unit) => tRaw('unit', unit),
+				amount: (ing) => {
+					const shown = displayAmount(ing);
+					return `${shown.amount} ${shown.unit}`.trim();
+				},
+				anchor: { x: r.x, y: r.y, width: r.width, height: r.height },
 				labels: {
 					ingredients: t('recipeDetail.ingredients'),
 					instructions: t('recipeDetail.instructions'),
@@ -169,8 +185,10 @@
 				}
 			});
 		} catch (err) {
-			// Dismissing the share sheet rejects too; only show real failures.
+			// Dismissing the print dialog rejects "cancelled"; only show real failures.
 			if (!/cancel/i.test(String((err as Error)?.message))) toast.push(t('recipeDetail.errorPrint'));
+		} finally {
+			printing = false;
 		}
 	}
 
@@ -203,38 +221,21 @@
 	}
 
 	let addingMissingToList = $state(false);
-	let shoppingLists = $state<ShoppingList[] | null>(null);
-	let loadingLists = $state(false);
-	let addingListId = $state<string | null>(null);
-
-	async function openAddMissingToList() {
-		addingMissingToList = true;
-		if (!shoppingLists) {
-			loadingLists = true;
-			try {
-				shoppingLists = await listShoppingLists();
-			} catch (err) {
-				toast.push(err instanceof ApiError ? err.message : t('recipeDetail.errorLoadLists'));
-				addingMissingToList = false;
-			} finally {
-				loadingLists = false;
-			}
-		}
-	}
 
 	async function addMissingToList(listId: string) {
 		if (!missing) return;
-		addingListId = listId;
 		try {
-			await Promise.all(
-				missing.map((item) => addItem(listId, { name: item.name, quantity: item.needed }))
+			await addItems(
+				listId,
+				// Keep the unit: "2 cup", not "2" (STO-166). Lists store counts with no unit, so
+				// pcs is left off and merges with an existing "Eggs" row server-side.
+				missing.map((item) => ({ name: item.name, quantity: item.needed, unit: item.unit === 'pcs' ? undefined : item.unit }))
 			);
 			toast.push(t('recipeDetail.addedMissingToList'), 'info');
 			addingMissingToList = false;
 		} catch (err) {
 			toast.push(err instanceof ApiError ? err.message : t('recipeDetail.errorAddToList'));
-		} finally {
-			addingListId = null;
+			throw err;
 		}
 	}
 
@@ -299,7 +300,7 @@
 		<img class="hero" src={photoUrl(data.recipe.photoId)} alt={t('photo.alt', { name: data.recipe.title })} />
 	{/if}
 	<div class="header">
-		<div>
+		<div class="header-main">
 			<h1>{data.recipe.title}</h1>
 			<div class="meta">
 				<span class="pill pill-{data.recipe.difficulty}">{tRaw('difficulty', data.recipe.difficulty)}</span>
@@ -312,20 +313,17 @@
 				<span class="shared-by">👪 {t('recipeDetail.sharedBy', { name: sharedBy ?? '…' })}</span>
 			{/if}
 		</div>
+		<!-- One row under the title, Edit first; scrolls sideways when it doesn't fit (STO-149). -->
 		<div class="header-actions">
+			{#if isOwner && writes.allowed}<a href={`/recipes/${data.recipe._id}/edit`} class="btn-outline">{t('recipeDetail.edit')}</a>{/if}
 			{#if features.has('print')}<button type="button" class="btn-outline" onclick={handlePrint}>{t('recipeDetail.print')}</button>{/if}
-			{#if isOwner}
-			{#if features.has('versionHistory')}<a href={`/recipes/${data.recipe._id}/history`} class="btn-outline">{t('recipeDetail.history')}</a>{/if}
-			{/if}
+			{#if isOwner && features.has('versionHistory')}<a href={`/recipes/${data.recipe._id}/history`} class="btn-outline">{t('recipeDetail.history')}</a>{/if}
 			{#if writes.allowed && features.has('mealPlan')}<button type="button" class="btn-outline" onclick={() => (showPlan = true)}>{t('mealPlan.plan')}</button>{/if}
 			{#if writes.allowed && features.has('collections')}<button type="button" class="btn-outline" onclick={() => (showCollections = true)}>{t('collections.add')}</button>{/if}
-			{#if isOwner && writes.allowed}
-				{#if features.has('shareLinks')}
-					<button type="button" class="btn-outline" class:shared={!!data.recipe.shareToken} onclick={() => (showShare = true)}>
-						{t('share.button')}
-					</button>
-				{/if}
-				<a href={`/recipes/${data.recipe._id}/edit`} class="btn-outline">{t('recipeDetail.edit')}</a>
+			{#if isOwner && writes.allowed && features.has('shareLinks')}
+				<button type="button" class="btn-outline" class:shared={!!data.recipe.shareToken} onclick={() => (showShare = true)}>
+					{t('share.button')}
+				</button>
 			{/if}
 		</div>
 	</div>
@@ -412,6 +410,7 @@
 	</div>
 	<div class="ingredients">
 		{#each data.recipe.ingredients as ingredient, i}
+			{@const shown = displayAmount(ingredient)}
 			<button
 				type="button"
 				class="ingredient-row"
@@ -420,16 +419,15 @@
 			>
 				<span class="ingredient-check" aria-hidden="true">{gathered.has(i) ? '✓' : ''}</span>
 				<span class="ingredient-text">{inventoryName(ingredient.inventoryItemId)}</span>
-				<span class="qty" class:qty-short={shortBy(ingredient) > 0}>
-					{displayAmount(ingredient)}
-					{#if shortBy(ingredient) > 0}
-						<span class="short-note">
-							{t('recipeDetail.shortBy', {
-								amount: `${formatQuantity(shortBy(ingredient))} ${tRaw('unit', data.inventory[ingredient.inventoryItemId]?.unit ?? ingredient.unit ?? 'pcs')}`
-							})}
-						</span>
-					{/if}
-				</span>
+				<span class="qty qty-amount" class:qty-short={shortBy(ingredient) > 0}>{shown.amount}</span>
+				<span class="qty qty-unit" class:qty-short={shortBy(ingredient) > 0}>{shown.unit}</span>
+				{#if shortBy(ingredient) > 0}
+					<span class="short-note">
+						{t('recipeDetail.shortBy', {
+							amount: `${formatQuantity(shortBy(ingredient))} ${tRaw('unit', data.inventory[ingredient.inventoryItemId]?.unit ?? ingredient.unit ?? 'pcs')}`
+						})}
+					</span>
+				{/if}
 			</button>
 		{/each}
 	</div>
@@ -472,7 +470,7 @@
 				</div>
 			{/each}
 			{#if writes.allowed}
-				<button type="button" class="add-missing-btn" onclick={openAddMissingToList}>
+				<button type="button" class="add-missing-btn" onclick={() => (addingMissingToList = true)}>
 					{t('recipeDetail.addMissingToList')}
 				</button>
 			{/if}
@@ -526,44 +524,12 @@
 {/if}
 
 {#if addingMissingToList}
-	<div
-		class="backdrop"
-		role="presentation"
-		onclick={() => (addingMissingToList = false)}
-		onkeydown={(e) => e.key === 'Escape' && (addingMissingToList = false)}
-	>
-		<div
-			class="picker"
-			role="dialog"
-			aria-modal="true"
-			tabindex="-1"
-			onclick={(e) => e.stopPropagation()}
-			onkeydown={(e) => e.stopPropagation()}
-		>
-			<h2>{t('recipeDetail.addMissingToListTitle')}</h2>
-			{#if loadingLists}
-				<p class="hint">{t('inventory.loadingLists')}</p>
-			{:else if !shoppingLists || shoppingLists.length === 0}
-				<p class="hint">{t('inventory.noLists')}</p>
-			{:else}
-				<div class="list-options">
-					{#each shoppingLists as list (list._id)}
-						<button
-							type="button"
-							class="list-option"
-							onclick={() => addMissingToList(list._id!)}
-							disabled={addingListId === list._id}
-						>
-							{addingListId === list._id ? t('common.adding') : list.name}
-						</button>
-					{/each}
-				</div>
-			{/if}
-			<button type="button" class="outline" onclick={() => (addingMissingToList = false)}>
-				{t('common.cancel')}
-			</button>
-		</div>
-	</div>
+	<ListPicker
+		title={t('recipeDetail.addMissingToListTitle')}
+		defaultName={data.recipe.title}
+		onPick={addMissingToList}
+		onClose={() => (addingMissingToList = false)}
+	/>
 {/if}
 
 <ConfirmModal
@@ -620,9 +586,12 @@
 	}
 	.header {
 		display: flex;
-		justify-content: space-between;
-		align-items: flex-start;
-		gap: 0.75rem;
+		flex-direction: column;
+		align-items: stretch;
+		gap: 0.6rem;
+	}
+	.header-main h1 {
+		overflow-wrap: anywhere;
 	}
 	h1 {
 		margin: 0 0 0.2rem;
@@ -672,14 +641,18 @@
 		font-variant-numeric: tabular-nums;
 		text-transform: none;
 	}
+	/* STO-150: shared columns (check | name | amount | unit), so scaling changes only the
+	   amount text and names keep their wrap width. */
 	.ingredients {
-		display: flex;
-		flex-direction: column;
+		display: grid;
+		grid-template-columns: 1.2rem minmax(0, 1fr) minmax(5ch, max-content) max-content;
+		column-gap: 0.5rem;
 	}
 	.ingredient-row {
-		display: flex;
+		display: grid;
+		grid-column: 1 / -1;
+		grid-template-columns: subgrid;
 		align-items: center;
-		gap: 0.5rem;
 		width: 100%;
 		border: none;
 		background: none;
@@ -738,10 +711,20 @@
 	}
 	.header-actions {
 		display: flex;
-		flex-wrap: wrap;
-		justify-content: flex-end;
 		gap: 0.4rem;
-		flex: 0 1 auto;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scrollbar-width: none;
+		-webkit-overflow-scrolling: touch;
+		/* Run to the screen edges (the .page gutter). */
+		margin-inline: -1.25rem;
+		padding-inline: 1.25rem;
+	}
+	.header-actions::-webkit-scrollbar {
+		display: none;
+	}
+	.header-actions:not(:has(*)) {
+		display: none;
 	}
 	.units-row {
 		display: flex;
@@ -803,10 +786,11 @@
 		cursor: pointer;
 	}
 	.scale-value {
-		min-width: 2.5rem;
+		min-width: 5ch;
 		text-align: center;
 		font-weight: 600;
 		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
 	}
 	.scale-reset {
 		border: none;
@@ -821,11 +805,24 @@
 		color: var(--bad);
 	}
 	.short-note {
-		display: block;
+		grid-column: 3 / -1;
+		text-align: end;
 		font-size: var(--text-xs);
+		color: var(--bad);
 	}
 	.qty {
 		color: var(--ink-soft);
+		white-space: nowrap;
+	}
+	.qty-amount {
+		text-align: end;
+		font-variant-numeric: tabular-nums lining-nums;
+	}
+	/* Older WebViews without subgrid: fixed-width cells per row. */
+	@supports not (grid-template-columns: subgrid) {
+		.ingredient-row {
+			grid-template-columns: 1.2rem minmax(0, 1fr) minmax(5ch, max-content) minmax(4.5em, max-content);
+		}
 	}
 	.instructions {
 		padding-left: 1.1rem;
@@ -898,54 +895,6 @@
 		color: var(--bad);
 		font-weight: 600;
 		font-size: 0.85rem;
-		cursor: pointer;
-	}
-	.backdrop {
-		position: fixed;
-		inset: 0;
-		background: rgba(0, 0, 0, 0.45);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		padding: 1.25rem;
-		z-index: 100;
-	}
-	.picker {
-		width: 100%;
-		max-width: 340px;
-		background: var(--paper-raised);
-		border: 1px solid var(--line);
-		border-radius: 12px;
-		padding: 1.25rem;
-		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
-	}
-	.picker h2 {
-		margin: 0;
-		font-size: 1rem;
-	}
-	.list-options {
-		display: flex;
-		flex-direction: column;
-		gap: 0.4rem;
-	}
-	.list-option {
-		text-align: left;
-		padding: 0.6rem 0.7rem;
-		border-radius: 8px;
-		border: 1px solid var(--line);
-		background: var(--paper);
-		color: var(--ink);
-		cursor: pointer;
-	}
-	.picker .outline {
-		padding: 0.6rem;
-		border-radius: 8px;
-		border: 1px solid var(--line);
-		background: var(--paper-raised);
-		color: var(--ink);
-		font-weight: 600;
 		cursor: pointer;
 	}
 </style>

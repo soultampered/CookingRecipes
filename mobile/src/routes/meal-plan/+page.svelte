@@ -8,6 +8,7 @@
 	import { t, locale } from '$lib/i18n/index.svelte';
 	import { addDays, fromLocalISODate, toLocalISODate } from '$lib/utils/dates';
 	import SlotChips from '$lib/components/SlotChips.svelte';
+	import SearchInput from '$lib/components/SearchInput.svelte';
 	import PullToRefresh from '$lib/components/PullToRefresh.svelte';
 	import MealPrepSheet from '$lib/components/MealPrepSheet.svelte';
 	import type { PageProps } from './$types';
@@ -140,7 +141,7 @@
 		<div class="picker" role="dialog" aria-modal="true" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.stopPropagation()}>
 			<h2>{t('mealPlan.pickRecipe')} · {dayLabel(pickingDate)}</h2>
 			<SlotChips bind:value={slot} />
-			<input type="search" placeholder={t('mealPlan.search')} bind:value={search} />
+			<SearchInput bind:value={search} placeholder={t('mealPlan.search')} --search-bg="var(--paper)" />
 			<ul class="matches">
 				{#each matches as r (r._id)}
 					<li><button type="button" onclick={() => pick(r._id)}>{r.title}</button></li>
@@ -286,14 +287,6 @@
 	.picker h2 {
 		margin: 0;
 		font-size: 1rem;
-	}
-	.picker input {
-		padding: 0.5rem 0.6rem;
-		border: 1px solid var(--line);
-		border-radius: 8px;
-		background: var(--paper);
-		color: var(--ink);
-		font: inherit;
 	}
 	.matches {
 		overflow-y: auto;
