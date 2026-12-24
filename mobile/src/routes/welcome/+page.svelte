@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { login, register, verifyLoginCode } from '$lib/api/auth';
 	import { session } from '$lib/state/session.svelte';
 	import { toast } from '$lib/state/toast.svelte';
@@ -18,10 +19,21 @@
 		type FieldErrors
 	} from '$lib/utils/authValidation';
 
+	// Back to the page that sent us here (STO-164). Same-origin paths only, so "//host" or
+	// "/\host" can't bounce the user off-site.
+	function nextPath(): string {
+		const next = page.url.searchParams.get('next');
+		if (!next?.startsWith('/')) return '/dashboard';
+		const url = new URL(next, page.url.origin);
+		// Auth screens aren't destinations; postAuthRedirect already routes unverified users.
+		if (url.origin !== page.url.origin || ['/welcome', '/verify-email'].includes(url.pathname)) return '/dashboard';
+		return url.pathname + url.search;
+	}
+
 	function postAuthRedirect(user: User) {
 		if (user.mustResetPassword) return goto('/forgot-password?required=1');
 		if (!user.emailVerified) return goto('/verify-email');
-		return goto('/dashboard');
+		return goto(nextPath());
 	}
 
 	let mode = $state<'login' | 'register'>('login');
