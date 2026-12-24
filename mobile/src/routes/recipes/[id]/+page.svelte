@@ -32,7 +32,8 @@
 		const tidy = tidyUnit(shown.quantity, shown.unit);
 		return `${formatQuantity(tidy.quantity)} ${tRaw('unit', tidy.unit)}`;
 	}
-	import { listShoppingLists, addItems } from '$lib/api/shoppingLists';
+	import { addItems } from '$lib/api/shoppingLists';
+	import ListPicker from '$lib/components/ListPicker.svelte';
 	import { ApiError } from '$lib/api/client';
 	import { toast } from '$lib/state/toast.svelte';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
@@ -42,7 +43,6 @@
 	import { recipeOrder } from '$lib/state/recipeOrder.svelte';
 	import type { MissingIngredient } from '$lib/types/recipe';
 	import { findSubstitution } from '$lib/data/substitutions';
-	import type { ShoppingList } from '$lib/types/shoppingList';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -203,28 +203,9 @@
 	}
 
 	let addingMissingToList = $state(false);
-	let shoppingLists = $state<ShoppingList[] | null>(null);
-	let loadingLists = $state(false);
-	let addingListId = $state<string | null>(null);
-
-	async function openAddMissingToList() {
-		addingMissingToList = true;
-		if (!shoppingLists) {
-			loadingLists = true;
-			try {
-				shoppingLists = await listShoppingLists();
-			} catch (err) {
-				toast.push(err instanceof ApiError ? err.message : t('recipeDetail.errorLoadLists'));
-				addingMissingToList = false;
-			} finally {
-				loadingLists = false;
-			}
-		}
-	}
 
 	async function addMissingToList(listId: string) {
 		if (!missing) return;
-		addingListId = listId;
 		try {
 			await addItems(
 				listId,
@@ -236,8 +217,7 @@
 			addingMissingToList = false;
 		} catch (err) {
 			toast.push(err instanceof ApiError ? err.message : t('recipeDetail.errorAddToList'));
-		} finally {
-			addingListId = null;
+			throw err;
 		}
 	}
 
@@ -475,7 +455,7 @@
 				</div>
 			{/each}
 			{#if writes.allowed}
-				<button type="button" class="add-missing-btn" onclick={openAddMissingToList}>
+				<button type="button" class="add-missing-btn" onclick={() => (addingMissingToList = true)}>
 					{t('recipeDetail.addMissingToList')}
 				</button>
 			{/if}
@@ -529,44 +509,12 @@
 {/if}
 
 {#if addingMissingToList}
-	<div
-		class="backdrop"
-		role="presentation"
-		onclick={() => (addingMissingToList = false)}
-		onkeydown={(e) => e.key === 'Escape' && (addingMissingToList = false)}
-	>
-		<div
-			class="picker"
-			role="dialog"
-			aria-modal="true"
-			tabindex="-1"
-			onclick={(e) => e.stopPropagation()}
-			onkeydown={(e) => e.stopPropagation()}
-		>
-			<h2>{t('recipeDetail.addMissingToListTitle')}</h2>
-			{#if loadingLists}
-				<p class="hint">{t('inventory.loadingLists')}</p>
-			{:else if !shoppingLists || shoppingLists.length === 0}
-				<p class="hint">{t('inventory.noLists')}</p>
-			{:else}
-				<div class="list-options">
-					{#each shoppingLists as list (list._id)}
-						<button
-							type="button"
-							class="list-option"
-							onclick={() => addMissingToList(list._id!)}
-							disabled={addingListId === list._id}
-						>
-							{addingListId === list._id ? t('common.adding') : list.name}
-						</button>
-					{/each}
-				</div>
-			{/if}
-			<button type="button" class="outline" onclick={() => (addingMissingToList = false)}>
-				{t('common.cancel')}
-			</button>
-		</div>
-	</div>
+	<ListPicker
+		title={t('recipeDetail.addMissingToListTitle')}
+		defaultName={data.recipe.title}
+		onPick={addMissingToList}
+		onClose={() => (addingMissingToList = false)}
+	/>
 {/if}
 
 <ConfirmModal
@@ -901,54 +849,6 @@
 		color: var(--bad);
 		font-weight: 600;
 		font-size: 0.85rem;
-		cursor: pointer;
-	}
-	.backdrop {
-		position: fixed;
-		inset: 0;
-		background: rgba(0, 0, 0, 0.45);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		padding: 1.25rem;
-		z-index: 100;
-	}
-	.picker {
-		width: 100%;
-		max-width: 340px;
-		background: var(--paper-raised);
-		border: 1px solid var(--line);
-		border-radius: 12px;
-		padding: 1.25rem;
-		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
-	}
-	.picker h2 {
-		margin: 0;
-		font-size: 1rem;
-	}
-	.list-options {
-		display: flex;
-		flex-direction: column;
-		gap: 0.4rem;
-	}
-	.list-option {
-		text-align: left;
-		padding: 0.6rem 0.7rem;
-		border-radius: 8px;
-		border: 1px solid var(--line);
-		background: var(--paper);
-		color: var(--ink);
-		cursor: pointer;
-	}
-	.picker .outline {
-		padding: 0.6rem;
-		border-radius: 8px;
-		border: 1px solid var(--line);
-		background: var(--paper-raised);
-		color: var(--ink);
-		font-weight: 600;
 		cursor: pointer;
 	}
 </style>
