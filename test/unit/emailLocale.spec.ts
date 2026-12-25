@@ -41,11 +41,12 @@ describe('auth email copy (STO-172)', () => {
     it('sends French verification, sign-in and reset emails with the code', async () => {
         const verify = await sent(() => emailService.sendVerificationEmail('a@x.ca', '123456', 'fr'))
         expect(verify).toContain('subject="Votre code de vérification Stokpot"')
-        expect(verify).toContain('Votre code de vérification est 123456.')
+        expect(verify).toContain('Voici votre code de vérification\u00a0: 123456. Ce code est valide pendant 10 minutes.')
         const login = await sent(() => emailService.sendLoginCode('a@x.ca', '234567', 'fr'))
-        expect(login).toContain('Votre code de connexion est 234567.')
+        expect(login).toContain('Voici votre code de connexion\u00a0: 234567.')
         const reset = await sent(() => emailService.sendPasswordResetEmail('a@x.ca', '345678', 'fr'))
-        expect(reset).toContain('Votre code de réinitialisation est 345678.')
+        expect(reset).toContain('subject="Réinitialisation de votre mot de passe Stokpot"')
+        expect(reset).toContain('réinitialiser votre mot de passe\u00a0: 345678.')
     })
 
     it('keeps the English copy by default', async () => {

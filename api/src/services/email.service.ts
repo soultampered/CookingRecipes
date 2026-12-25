@@ -34,15 +34,19 @@ const COPY: Record<EmailLocale, Record<"verify" | "login" | "reset", (code: stri
             `Your password reset code is ${code}. It expires in 10 minutes. Nothing changes on your account unless this code is used — but if you didn't request this, you may want to change your password soon just in case.`
         ]
     },
+    // Canadian French, written natively; \u00a0 = non-breaking space before ":".
     fr: {
-        verify: (code) => ["Votre code de vérification Stokpot", `Votre code de vérification est ${code}. Il expire dans 10 minutes.`],
+        verify: (code) => [
+            "Votre code de vérification Stokpot",
+            `Voici votre code de vérification\u00a0: ${code}. Ce code est valide pendant 10 minutes.`
+        ],
         login: (code) => [
             "Votre code de connexion Stokpot",
-            `Votre code de connexion est ${code}. Il expire dans 10 minutes. Si vous n'avez pas tenté de vous connecter, changez votre mot de passe.`
+            `Voici votre code de connexion\u00a0: ${code}. Ce code est valide pendant 10 minutes. Si ce n'est pas vous qui avez tenté de vous connecter, changez votre mot de passe.`
         ],
         reset: (code) => [
-            "Votre code de réinitialisation du mot de passe Stokpot",
-            `Votre code de réinitialisation est ${code}. Il expire dans 10 minutes. Rien ne change dans votre compte tant que ce code n'est pas utilisé — mais si vous n'avez pas fait cette demande, nous vous conseillons de changer votre mot de passe bientôt, par précaution.`
+            "Réinitialisation de votre mot de passe Stokpot",
+            `Voici votre code pour réinitialiser votre mot de passe\u00a0: ${code}. Ce code est valide pendant 10 minutes. Votre compte ne sera pas modifié tant que ce code n'aura pas été utilisé. Si vous n'avez pas fait cette demande, il serait toutefois prudent de changer votre mot de passe.`
         ]
     }
 };
