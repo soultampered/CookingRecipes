@@ -1,6 +1,6 @@
 import { authReady } from '$lib/state/authReady';
 import { triggerForceLogout, triggerTokensRefreshed } from '$lib/state/authEvents';
-import { t } from '$lib/i18n/index.svelte';
+import { locale, t } from '$lib/i18n/index.svelte';
 
 export class ApiError extends Error {
 	status: number;
@@ -119,6 +119,8 @@ export async function apiFetch<T>(
 		...options,
 		headers: {
 			'Content-Type': 'application/json',
+			// STO-172: emails follow the app language.
+			'Accept-Language': locale.current,
 			...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
 			...options.headers
 		}

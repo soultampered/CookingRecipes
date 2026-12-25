@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { authService } from "../services/auth.service.js";
+import { emailLocale } from "../services/emailLocale.js";
 import { authMiddleware, type AuthVariables } from "../middleware/auth.middleware.js";
 import { rateLimit } from "../middleware/rateLimit.middleware.js";
 import { tokenRevocation } from "../services/tokenRevocation.js";
@@ -26,7 +27,7 @@ const resendCodeLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, prefix:
 authRoute.post("/register", registerLimiter, validateJson(registerSchema), async (c) => {
     try {
         const body = c.req.valid("json");
-        const result = await authService.register(body, c.req.header("User-Agent"));
+        const result = await authService.register(body, c.req.header("User-Agent"), emailLocale(c.req.header("Accept-Language")));
         return c.json(result, 201);
     } catch (err) {
         const message = (err as Error).message;
@@ -43,7 +44,7 @@ authRoute.post("/register", registerLimiter, validateJson(registerSchema), async
 authRoute.post("/login", loginLimiter, validateJson(loginSchema), async (c) => {
     try {
         const body = c.req.valid("json");
-        const result = await authService.login(body.identifier, body.password, c.req.header("User-Agent"));
+        const result = await authService.login(body.identifier, body.password, c.req.header("User-Agent"), emailLocale(c.req.header("Accept-Language")));
         return c.json(result, 200);
     } catch (err) {
         const message = (err as Error).message;
@@ -133,7 +134,7 @@ authRoute.post("/verify-email", authMiddleware, validateJson(verifyEmailSchema),
 
 authRoute.post("/forgot-password", passwordResetLimiter, validateJson(forgotPasswordSchema), async (c) => {
     const { identifier } = c.req.valid("json");
-    await authService.requestPasswordReset(identifier);
+    await authService.requestPasswordReset(identifier, emailLocale(c.req.header("Accept-Language")));
     // Always the same response, regardless of what actually happened server-side —
     // see the comment on authService.requestPasswordReset for why.
     return c.json({ message: "If that account exists, a reset code has been sent" }, 200);
@@ -158,7 +159,7 @@ authRoute.post("/reset-password", passwordResetLimiter, validateJson(resetPasswo
 
 authRoute.post("/resend-code", authMiddleware, resendCodeLimiter, async (c) => {
     try {
-        const resendAvailableAt = await authService.resendCode(c.get("userId"));
+        const resendAvailableAt = await authService.resendCode(c.get("userId"), emailLocale(c.req.header("Accept-Language")));
         return c.json({ message: "Verification code sent", resendAvailableAt }, 200);
     } catch (err) {
         if ((err as Error).message === "COOLDOWN_ACTIVE") {

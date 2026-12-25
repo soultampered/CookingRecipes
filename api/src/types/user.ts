@@ -29,6 +29,7 @@ export interface User {
     resetCodeExpiresAt?: Date | null;
     resetCodeAttempts?: number;
     mustResetPassword: boolean;
+    locale?: "en" | "fr"; // language at sign-up (STO-172)
     // Opt-in email OTP; loginChallenge ties the code to one attempt.
     twoFactorEnabled?: boolean;
     loginChallenge?: string | null;
