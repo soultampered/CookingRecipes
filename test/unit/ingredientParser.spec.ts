@@ -47,4 +47,39 @@ describe('parseIngredient (STO-154)', () => {
         expect(p('salt and pepper, to taste')).toMatchObject({ name: 'salt and pepper', note: 'to taste', kind: 'item' })
         expect(p('salt to taste')).toMatchObject({ name: 'salt', note: 'to taste' })
     })
+
+    it('splits a number glued to its unit (STO-171)', () => {
+        expect(p('100g plain flour')).toMatchObject({ quantity: 100, unit: 'g', name: 'plain flour' })
+        expect(p('300ml milk')).toMatchObject({ quantity: 300, unit: 'ml', name: 'milk' })
+        expect(p('1.5kg potatoes')).toMatchObject({ quantity: 1.5, unit: 'kg', name: 'potatoes' })
+        expect(p('2tbsp olive oil')).toMatchObject({ quantity: 2, unit: 'tbsp', name: 'olive oil' })
+        expect(p('2L water')).toMatchObject({ quantity: 2, unit: 'l', name: 'water' })
+        expect(p('1/2tsp salt')).toMatchObject({ quantity: 0.5, unit: 'tsp', name: 'salt' })
+        expect(p('3cloves garlic')).toMatchObject({ quantity: 3, unit: 'pcs', name: 'garlic' })
+        expect(p('2eggs')).toMatchObject({ quantity: 2, unit: 'pcs', name: 'eggs' })
+    })
+
+    it('leaves numbers glued to non-units alone (STO-171)', () => {
+        expect(p('7up')).toMatchObject({ quantity: 1, unit: 'pcs', name: '7up' })
+        expect(p('2 cans 7up')).toMatchObject({ quantity: 2, unit: 'pcs', name: '7up' })
+        expect(p('1 400g can chopped tomatoes')).toMatchObject({ quantity: 1, name: '400g can chopped tomatoes' })
+        expect(p('1 1/2tsp salt')).toMatchObject({ quantity: 1.5, unit: 'tsp', name: 'salt' })
+    })
+
+    it('moves serving and prep tails into the note (STO-171)', () => {
+        expect(p('lemon wedges to serve')).toMatchObject({ name: 'lemon wedges', note: 'to serve' })
+        expect(p('oil, for frying')).toMatchObject({ name: 'oil', note: 'for frying' })
+        expect(p('butter for greasing')).toMatchObject({ name: 'butter', note: 'for greasing' })
+        expect(p('1 tbsp oil plus extra for frying')).toMatchObject({ quantity: 1, unit: 'tbsp', name: 'oil', note: 'plus extra for frying' })
+        expect(p('1 tbsp sunflower or vegetable oil plus a little extra for frying')).toMatchObject({
+            name: 'sunflower or vegetable oil',
+            note: 'plus a little extra for frying'
+        })
+        expect(p('to serve')).toMatchObject({ name: 'to serve' })
+    })
+
+    it('keeps "(optional)" as a note (STO-171)', () => {
+        expect(p('caster sugar to serve (optional)')).toMatchObject({ name: 'caster sugar', note: 'to serve, optional' })
+        expect(p('1 tsp chilli flakes (optional)')).toMatchObject({ name: 'chilli flakes', note: 'optional' })
+    })
 })

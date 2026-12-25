@@ -37,6 +37,11 @@ const DESCRIPTORS = new Set([
 const REFERENCE_UNITS = /^(recipes?|batch(es)?|portions?)$/i;
 const REFERENCE_HINT = /\b(see recipe|see (above|below)|recipe (follows|above|below))\b/i;
 
+// STO-171: serving/prep tails that belong in the note ("lemon wedges to serve").
+const SERVING_TAIL = /,?\s+(plus\b.*|to (serve|garnish)|for (frying|greasing|dusting|brushing|serving|garnish(ing)?))\s*$/i;
+// "100g", "1.5kg", "1-2tbsp": a number glued to a measuring unit.
+const GLUED = /^(\d+(?:[.,]\d+)?(?:[-–]\d+(?:[.,]\d+)?)?|\d+\/\d+)([a-zA-Z]+\.?)$/;
+
 export type IngredientKind = "item" | "reference" | "header";
 
 export interface ParsedIngredient {
@@ -82,6 +87,7 @@ function joinNotes(...notes: (string | undefined)[]): string | undefined {
 export function parseIngredient(line: string): ParsedIngredient {
     const raw = line.replace(/\s+/g, " ").trim();
     const isReferenceHint = REFERENCE_HINT.test(raw);
+    const optional = /\(\s*optional\s*\)/i.test(raw) ? "optional" : undefined;
     const clean = raw.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
     const tokens = clean.split(" ");
 
@@ -94,7 +100,14 @@ export function parseIngredient(line: string): ParsedIngredient {
     let i = 0;
     while (i < tokens.length) {
         const n = parseNumber(tokens[i]);
-        if (n === null) break;
+        if (n === null) {
+            const glued = tokens[i].match(GLUED);
+            const measure = glued && UNIT_WORDS.find(([re]) => re.test(glued[2]) || re.test(glued[2].toLowerCase()))?.[1];
+            // Only as the first number, or a mixed fraction ("1 1/2tsp"), never "1 400g can".
+            if (glued && measure && (i === 0 || glued[1].includes("/"))) tokens.splice(i, 1, glued[1], glued[2]);
+            else break;
+            continue;
+        }
         quantity += n;
         i++;
     }
@@ -119,6 +132,12 @@ export function parseIngredient(line: string): ParsedIngredient {
         toTaste = "to taste";
         rest = rest.replace(/,?\s*to taste\b/i, "").trim();
     }
+    let serving: string | undefined;
+    const servingMatch = rest.match(SERVING_TAIL);
+    if (servingMatch && servingMatch.index! > 0) {
+        serving = servingMatch[1].trim();
+        rest = rest.slice(0, servingMatch.index).trim();
+    }
     const [head, ...tail] = rest.split(/,|;| - /);
     const stripped = stripDescriptors(head.trim() || clean);
     let name = stripped.name;
@@ -127,7 +146,7 @@ export function parseIngredient(line: string): ParsedIngredient {
         quantity: quantity || 1,
         unit,
         name: name.slice(0, 200),
-        note: joinNotes(stripped.lead, tail.join(",").trim() || undefined, toTaste),
+        note: joinNotes(stripped.lead, tail.join(",").trim() || undefined, toTaste, serving, optional),
         kind
     };
 }
