@@ -27,7 +27,7 @@ const COPY: Record<EmailLocale, Record<"verify" | "login" | "reset", (code: stri
         verify: (code) => ["Your Stokpot verification code", `Your verification code is ${code}. It expires in 10 minutes.`],
         login: (code) => [
             "Your Stokpot sign-in code",
-            `Your sign-in code is ${code}. It expires in 10 minutes. If you didn't just try to sign in, change your password.`
+            `Your sign-in code is ${code}. It expires in 10 minutes. If you didn't request this code, change your password.`
         ],
         reset: (code) => [
             "Your Stokpot password reset code",
@@ -42,7 +42,7 @@ const COPY: Record<EmailLocale, Record<"verify" | "login" | "reset", (code: stri
         ],
         login: (code) => [
             "Votre code de connexion Stokpot",
-            `Voici votre code de connexion\u00a0: ${code}. Ce code est valide pendant 10 minutes. Si ce n'est pas vous qui avez tenté de vous connecter, changez votre mot de passe.`
+            `Voici votre code de connexion\u00a0: ${code}. Ce code est valide pendant 10 minutes. Si vous n'avez pas demandé ce code, changez votre mot de passe.`
         ],
         reset: (code) => [
             "Réinitialisation de votre mot de passe Stokpot",
