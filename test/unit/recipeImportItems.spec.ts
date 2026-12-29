@@ -71,4 +71,27 @@ describe('recipe import inventory items (STO-154, STO-155)', () => {
         expect(result.recipe.ingredients[0].inventoryItemId).toBe(String(inventory[0]._id))
         expect(result.recipe.ingredients[1].inventoryItemId).toBe(String(inventory[0]._id))
     })
+
+    it('imports the BBC Good Food pancake lines without junk items (STO-171)', async () => {
+        html = page([
+            '100g plain flour',
+            '2 large eggs',
+            '300ml milk',
+            '1 tbsp sunflower or vegetable oil plus a little extra for frying',
+            'lemon wedges to serve (optional)',
+            'caster sugar to serve (optional)'
+        ])
+        const result = await recipeImportService.importFromUrl('u1', 'https://example.com/r')
+        const created = vi.mocked(inventoryService.createInventory).mock.calls.map((c) => c[0].name)
+        expect(created).toEqual(['Plain flour', 'Eggs', 'Milk', 'Sunflower or vegetable oil', 'Lemon wedges', 'Caster sugar'])
+        expect(created.some((n) => /\d|serve|frying|plus/i.test(n))).toBe(false)
+        expect(result.recipe.ingredients.map((i) => [i.quantity, i.unit, i.name, i.note ?? null])).toEqual([
+            [100, 'g', 'Plain flour', null],
+            [2, 'pcs', 'Eggs', 'large'],
+            [300, 'ml', 'Milk', null],
+            [1, 'tbsp', 'Sunflower or vegetable oil', 'plus a little extra for frying'],
+            [1, 'pcs', 'Lemon wedges', 'to serve, optional'],
+            [1, 'pcs', 'Caster sugar', 'to serve, optional']
+        ])
+    })
 })
