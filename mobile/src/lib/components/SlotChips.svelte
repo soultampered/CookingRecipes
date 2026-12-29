@@ -1,15 +1,15 @@
 <script lang="ts">
-	import { MEAL_SLOTS, type MealSlot } from '$lib/api/mealPlan';
-	import { t } from '$lib/i18n/index.svelte';
+	import { MEAL_SLOTS, type MealSlot } from '#lib/api/mealPlan.ts';
+	import { t } from '#lib/i18n/index.svelte.ts';
 
 	// Optional meal slot; null = any.
 	let { value = $bindable(null) }: { value: MealSlot | null } = $props();
 </script>
 
 <div class="chips">
-	<button type="button" class:active={value === null} onclick={() => (value = null)}>{t('mealPlan.anySlot')}</button>
+	<button type="button" class={{ active: value === null }} onclick={() => (value = null)}>{t('mealPlan.anySlot')}</button>
 	{#each MEAL_SLOTS as slot (slot)}
-		<button type="button" class:active={value === slot} onclick={() => (value = slot)}>{t(`mealPlan.slot.${slot}`)}</button>
+		<button type="button" class={{ active: value === slot }} onclick={() => (value = slot)}>{t(`mealPlan.slot.${slot}`)}</button>
 	{/each}
 </div>
 

@@ -1,6 +1,6 @@
-import { getRecipe, listRecipes } from '$lib/api/recipes';
-import { getInventoryItem } from '$lib/api/inventory';
-import type { Inventory } from '$lib/types/inventory';
+import { getRecipe, listRecipes } from '#lib/api/recipes.ts';
+import { getInventoryItem } from '#lib/api/inventory.ts';
+import type { Inventory } from '#lib/types/inventory.ts';
 
 export const load = async ({ params, depends }) => {
 	depends(`app:recipe:${params.id}`);

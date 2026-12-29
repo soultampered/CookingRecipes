@@ -1,5 +1,5 @@
-import { getRecipe } from '$lib/api/recipes';
-import { listInventory } from '$lib/api/inventory';
+import { getRecipe } from '#lib/api/recipes.ts';
+import { listInventory } from '#lib/api/inventory.ts';
 
 export const load = async ({ params }) => {
 	// Inventory only feeds the name suggestions; ingredients carry their own names (STO-155).

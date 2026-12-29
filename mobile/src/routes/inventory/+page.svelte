@@ -1,28 +1,28 @@
 <script lang="ts">
-	import { writes } from '$lib/state/writes.svelte';
+	import { writes } from '#lib/state/writes.svelte.ts';
 	import { goto, invalidate } from '$app/navigation';
-	import { INVENTORY_CATEGORIES, type Inventory } from '$lib/types/inventory';
-	import { addItem } from '$lib/api/shoppingLists';
-	import ListPicker from '$lib/components/ListPicker.svelte';
-	import { deleteInventoryItem } from '$lib/api/inventory';
-	import { ApiError } from '$lib/api/client';
-	import { toast } from '$lib/state/toast.svelte';
-	import { expirySettings } from '$lib/state/expirySettings.svelte';
-	import { expiryStatus } from '$lib/utils/expiry';
-	import { isLowStock, restockQuantity } from '$lib/utils/lowStock';
-	import { features } from '$lib/state/features.svelte';
-	import { t, tRaw } from '$lib/i18n/index.svelte';
-	import { swipeToDelete } from '$lib/utils/swipeToDelete.svelte';
-	import { dragToReorder } from '$lib/utils/dragToReorder.svelte';
-	import { inventoryOrder } from '$lib/state/inventoryOrder.svelte';
-	import { inventorySortMode, type InventorySortMode } from '$lib/state/inventorySortMode.svelte';
-	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
-	import SearchInput from '$lib/components/SearchInput.svelte';
-	import PullToRefresh from '$lib/components/PullToRefresh.svelte';
-	import EmptyState from '$lib/components/EmptyState.svelte';
-	import EditModeToggle from '$lib/components/EditModeToggle.svelte';
-	import { photoUrl } from '$lib/api/client';
-	import PantrySwitcher from '$lib/components/PantrySwitcher.svelte';
+	import { INVENTORY_CATEGORIES, type Inventory } from '#lib/types/inventory.ts';
+	import { addItem } from '#lib/api/shoppingLists.ts';
+	import ListPicker from '#lib/components/ListPicker.svelte';
+	import { deleteInventoryItem } from '#lib/api/inventory.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import { expirySettings } from '#lib/state/expirySettings.svelte.ts';
+	import { expiryStatus } from '#lib/utils/expiry.ts';
+	import { isLowStock, restockQuantity } from '#lib/utils/lowStock.ts';
+	import { features } from '#lib/state/features.svelte.ts';
+	import { t, tRaw } from '#lib/i18n/index.svelte.ts';
+	import { swipeToDelete } from '#lib/utils/swipeToDelete.svelte.ts';
+	import { dragToReorder } from '#lib/utils/dragToReorder.svelte.ts';
+	import { inventoryOrder } from '#lib/state/inventoryOrder.svelte.ts';
+	import { inventorySortMode, type InventorySortMode } from '#lib/state/inventorySortMode.svelte.ts';
+	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
+	import SearchInput from '#lib/components/SearchInput.svelte';
+	import PullToRefresh from '#lib/components/PullToRefresh.svelte';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import EditModeToggle from '#lib/components/EditModeToggle.svelte';
+	import { photoUrl } from '#lib/api/client.ts';
+	import PantrySwitcher from '#lib/components/PantrySwitcher.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -73,12 +73,10 @@
 		drag.cancel();
 		for (const i of data.items) swipe.close(i._id);
 	}
-	function registerItemRef(node: HTMLElement, id: string) {
-		drag.registerRef(id, node);
-		return {
-			destroy() {
-				drag.registerRef(id, null);
-			}
+	function registerItemRef(id: string) {
+		return (node: HTMLElement) => {
+			drag.registerRef(id, node);
+			return () => drag.registerRef(id, null);
 		};
 	}
 	let removingItemId = $state<string | null>(null);
@@ -154,21 +152,19 @@
 
 	<div class="chiprow">
 		<button
-			class="chip"
-			class:active={!data.category && !data.expiringOnly}
+			class={['chip', { active: !data.category && !data.expiringOnly }]}
 			onclick={() => selectCategory(null)}
 		>
 			{t('inventory.all')}
 		</button>
 		{#if features.has('expiryAlerts')}
-			<button class="chip chip-warn" class:active={data.expiringOnly} onclick={() => goto('/inventory?expiring=1')}>
+			<button class={['chip chip-warn', { active: data.expiringOnly }]} onclick={() => goto('/inventory?expiring=1')}>
 				{t('inventory.expiringFilter')}
 			</button>
 		{/if}
 		{#each INVENTORY_CATEGORIES as category}
 			<button
-				class="chip"
-				class:active={data.category === category}
+				class={['chip', { active: data.category === category }]}
 				onclick={() => selectCategory(category)}
 			>
 				{tRaw('category', category)}
@@ -190,10 +186,8 @@
 		<div class="list">
 			{#each orderedItems as item (item._id)}
 				<div
-					class="item-drag-row"
-					class:dragging={drag.isDragging(item._id)}
-					class:reorderable={editing}
-					use:registerItemRef={item._id}
+					class={['item-drag-row', { dragging: drag.isDragging(item._id), reorderable: editing }]}
+					{@attach registerItemRef(item._id)}
 					style:transform={`translateY(${drag.offsetFor(
 						item._id,
 						orderedItems.map((i) => i._id)
@@ -235,9 +229,7 @@
 							{t('shoppingList.deleteAction')}
 						</button>
 						<div
-							class="row"
-							class:editing
-							class:dragging={swipe.isDragging(item._id)}
+							class={['row', { editing, dragging: swipe.isDragging(item._id) }]}
 							style:transform={`translateX(${swipe.offsetFor(item._id)}px)`}
 							role="group"
 							aria-label={item.name}
@@ -250,7 +242,7 @@
 								{#if item.photoId}
 									<img class="item-thumb" src={photoUrl(item.photoId)} alt="" loading="lazy" />
 								{:else}
-									<span class="dot" class:out={item.quantity === 0}></span>
+									<span class={['dot', { out: item.quantity === 0 }]}></span>
 								{/if}
 								<span class="name">{item.name}</span>
 								<span class="qty">{item.quantity} {tRaw('unit', item.unit)}</span>

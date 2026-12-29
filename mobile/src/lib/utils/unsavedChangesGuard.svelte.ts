@@ -8,6 +8,7 @@ export function unsavedChangesGuard(isDirty: () => boolean) {
 	let pendingUrl: string | null = null;
 
 	beforeNavigate((nav) => {
+		if (nav.shallow && nav.type === 'goto') return;
 		if (allow || !isDirty()) return;
 		nav.cancel();
 		pendingUrl = nav.to?.url.href ?? null;
@@ -17,7 +18,9 @@ export function unsavedChangesGuard(isDirty: () => boolean) {
 	function confirmLeave() {
 		allow = true;
 		confirming = false;
-		if (pendingUrl) goto(pendingUrl);
+		// Kit 3's goto rejects URLs that aren't routes; load those as a full page, as kit 2 did.
+		const url = pendingUrl;
+		if (url) goto(url).catch(() => (location.href = url));
 	}
 
 	function cancelLeave() {

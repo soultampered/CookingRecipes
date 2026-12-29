@@ -1,8 +1,8 @@
 import { goto } from '$app/navigation';
 import { tokenStore } from './tokenStore';
-import type { User } from '$lib/types/user';
-import { getCurrentUser } from '$lib/api/auth';
-import { setAuthToken, setRefreshToken, NetworkError, waitForOnline } from '$lib/api/client';
+import type { User } from '#lib/types/user.ts';
+import { getCurrentUser } from '#lib/api/auth.ts';
+import { setAuthToken, setRefreshToken, NetworkError, waitForOnline } from '#lib/api/client.ts';
 import { markAuthReady } from './authReady';
 import { activePantry } from './activePantry.svelte';
 import { onForceLogout, onTokensRefreshed } from './authEvents';

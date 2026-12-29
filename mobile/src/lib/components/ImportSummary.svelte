@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { t } from '$lib/i18n/index.svelte';
-	import type { ImportSummary } from '$lib/state/importSummary.svelte';
+	import { t } from '#lib/i18n/index.svelte.ts';
+	import type { ImportSummary } from '#lib/state/importSummary.svelte.ts';
 
 	// STO-154: optional, never blocks saving. Collapsed by default; ✕ undoes one new item.
 	let {

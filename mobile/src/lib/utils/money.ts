@@ -1,4 +1,4 @@
-import { locale } from '$lib/i18n/index.svelte';
+import { locale } from '#lib/i18n/index.svelte.ts';
 
 // CAD, formatted per the app's language.
 export function money(n: number): string {

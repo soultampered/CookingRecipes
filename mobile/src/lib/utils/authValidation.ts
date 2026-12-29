@@ -1,6 +1,6 @@
 import { tick } from 'svelte';
-import { PASSWORD_PATTERN } from '$lib/passwordPolicy';
-import type { TranslationKey } from '$lib/i18n/translations';
+import { PASSWORD_PATTERN } from '#lib/passwordPolicy.ts';
+import type { TranslationKey } from '#lib/i18n/translations.ts';
 
 // Inline per-field checks for the auth forms (STO-160). Forms use `novalidate`: native
 // bubbles show one field at a time, and iOS WKWebView shows none at all.

@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { invalidate } from '$app/navigation';
-	import { updateRecipe } from '$lib/api/recipes';
-	import { ApiError } from '$lib/api/client';
-	import { toast } from '$lib/state/toast.svelte';
-	import { t } from '$lib/i18n/index.svelte';
-	import type { Recipe } from '$lib/types/recipe';
+	import { updateRecipe } from '#lib/api/recipes.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import { t } from '#lib/i18n/index.svelte.ts';
+	import type { Recipe } from '#lib/types/recipe.ts';
 
 	// Favorite + 1–5 stars; tapping the current star clears.
 	let { recipe }: { recipe: Recipe } = $props();
@@ -25,8 +25,7 @@
 <div class="rating">
 	<button
 		type="button"
-		class="heart"
-		class:on={favorite}
+		class={['heart', { on: favorite }]}
 		aria-pressed={favorite}
 		aria-label={favorite ? t('rating.unfavorite') : t('rating.favorite')}
 		onclick={() => save({ favorite: !favorite })}
@@ -37,8 +36,7 @@
 		{#each [1, 2, 3, 4, 5] as n (n)}
 			<button
 				type="button"
-				class="star"
-				class:on={rating !== null && n <= rating}
+				class={['star', { on: rating !== null && n <= rating }]}
 				aria-label={rating === n ? t('rating.clear') : t('rating.stars', { count: n })}
 				onclick={() => save({ rating: rating === n ? null : n })}
 			>

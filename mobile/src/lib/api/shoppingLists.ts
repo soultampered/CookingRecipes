@@ -1,5 +1,5 @@
 import { apiFetch } from './client';
-import type { NewShoppingList, ShoppingList, ShoppingListItem } from '$lib/types/shoppingList';
+import type { NewShoppingList, ShoppingList, ShoppingListItem } from '#lib/types/shoppingList.ts';
 
 export function listShoppingLists(household?: string | null) {
 	return apiFetch<ShoppingList[]>(`/shopping-lists${household ? `?household=${household}` : ''}`);

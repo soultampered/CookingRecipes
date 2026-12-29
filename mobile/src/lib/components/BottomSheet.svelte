@@ -1,10 +1,10 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { fly, fade } from 'svelte/transition';
-	import { t } from '$lib/i18n/index.svelte';
-	import { keyboardInset } from '$lib/state/keyboardInset.svelte';
-	import { portal } from '$lib/utils/portal';
-	import { lockMainScroll } from '$lib/utils/scrollLock';
+	import { t } from '#lib/i18n/index.svelte.ts';
+	import { keyboardInset } from '#lib/state/keyboardInset.svelte.ts';
+	import { portal } from '#lib/utils/portal.ts';
+	import { lockMainScroll } from '#lib/utils/scrollLock.ts';
 
 	// STO-147: header and actions stay put; only the body scrolls.
 	let {
@@ -32,17 +32,16 @@
 	class="backdrop"
 	aria-label={t('common.cancel')}
 	onclick={onClose}
-	use:portal
+	{@attach portal}
 	transition:fade={{ duration: 150 }}
 ></button>
 <div
-	class="sheet"
-	class:keyboard={keyboardInset.current > 0}
+	class={['sheet', { keyboard: keyboardInset.current > 0 }]}
 	role="dialog"
 	aria-modal="true"
 	style:--kb="{keyboardInset.current}px"
-	use:portal
-	use:lockMainScroll
+	{@attach portal}
+	{@attach lockMainScroll}
 	transition:fly={{ y: 400, duration: 220 }}
 >
 	<div class="head">{@render header()}</div>

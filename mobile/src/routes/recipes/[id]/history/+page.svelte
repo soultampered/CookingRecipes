@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { writes } from '$lib/state/writes.svelte';
+	import { writes } from '#lib/state/writes.svelte.ts';
 	import { goto, invalidate } from '$app/navigation';
-	import { restoreRevision, type RecipeRevision } from '$lib/api/recipes';
-	import { ApiError } from '$lib/api/client';
-	import { toast } from '$lib/state/toast.svelte';
-	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
-	import { t, locale } from '$lib/i18n/index.svelte';
-	import type { TranslationKey } from '$lib/i18n/translations';
+	import { restoreRevision, type RecipeRevision } from '#lib/api/recipes.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
+	import { t, locale } from '#lib/i18n/index.svelte.ts';
+	import type { TranslationKey } from '#lib/i18n/translations.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();

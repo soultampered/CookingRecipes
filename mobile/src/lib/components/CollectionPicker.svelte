@@ -6,10 +6,10 @@
 		listCollections,
 		removeFromCollection,
 		type RecipeCollection
-	} from '$lib/api/collections';
-	import { ApiError } from '$lib/api/client';
-	import { toast } from '$lib/state/toast.svelte';
-	import { t } from '$lib/i18n/index.svelte';
+	} from '#lib/api/collections.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import { t } from '#lib/i18n/index.svelte.ts';
 
 	// Toggle collection membership; create inline.
 	let { recipeId, onClose }: { recipeId: string; onClose: () => void } = $props();

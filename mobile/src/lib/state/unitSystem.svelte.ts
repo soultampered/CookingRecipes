@@ -1,5 +1,5 @@
 import { Preferences } from '@capacitor/preferences';
-import type { UnitSystem } from '$lib/utils/unitConversion';
+import type { UnitSystem } from '#lib/utils/unitConversion.ts';
 
 const UNIT_SYSTEM_KEY = 'stokpot.unitSystem';
 

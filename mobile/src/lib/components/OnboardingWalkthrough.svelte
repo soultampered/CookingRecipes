@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { t } from '$lib/i18n/index.svelte';
-	import { onboarding } from '$lib/state/onboarding.svelte';
+	import { t } from '#lib/i18n/index.svelte.ts';
+	import { onboarding } from '#lib/state/onboarding.svelte.ts';
 
 	const steps = [
 		{ title: t('onboarding.step1Title'), body: t('onboarding.step1Body') },
@@ -27,7 +27,7 @@
 		<p>{steps[index].body}</p>
 		<div class="dots">
 			{#each steps as _, i}
-				<span class="dot" class:active={i === index}></span>
+				<span class={['dot', { active: i === index }]}></span>
 			{/each}
 		</div>
 		<button type="button" class="primary" onclick={next}>

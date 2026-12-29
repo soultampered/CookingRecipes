@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { addToMealPlan, type MealSlot } from '$lib/api/mealPlan';
-	import { ApiError } from '$lib/api/client';
-	import { toast } from '$lib/state/toast.svelte';
-	import { t, locale } from '$lib/i18n/index.svelte';
-	import { addDays, toLocalISODate } from '$lib/utils/dates';
+	import { addToMealPlan, type MealSlot } from '#lib/api/mealPlan.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import { t, locale } from '#lib/i18n/index.svelte.ts';
+	import { addDays, toLocalISODate } from '#lib/utils/dates.ts';
 	import SlotChips from './SlotChips.svelte';
 
 	// Plan on one of the next 14 days.
@@ -39,8 +39,8 @@
 		<h2>{t('mealPlan.planTitle', { title })}</h2>
 		<div class="days">
 			{#each days as d, i (i)}
-				{@const iso = toLocalISODate(d)}
-				<button type="button" class:active={date === iso} onclick={() => (date = iso)}>{label(d, i)}</button>
+				{const iso = $derived(toLocalISODate(d))}
+				<button type="button" class={{ active: date === iso }} onclick={() => (date = iso)}>{label(d, i)}</button>
 			{/each}
 		</div>
 		<SlotChips bind:value={slot} />

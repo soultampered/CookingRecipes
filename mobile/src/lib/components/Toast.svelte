@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { toast } from '$lib/state/toast.svelte';
-	import { keyboardInset } from '$lib/state/keyboardInset.svelte';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import { keyboardInset } from '#lib/state/keyboardInset.svelte.ts';
 </script>
 
 <div

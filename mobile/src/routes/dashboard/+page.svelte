@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { t } from '$lib/i18n/index.svelte';
-	import { onboarding } from '$lib/state/onboarding.svelte';
-	import OnboardingWalkthrough from '$lib/components/OnboardingWalkthrough.svelte';
-	import PantrySwitcher from '$lib/components/PantrySwitcher.svelte';
-	import { expirySettings } from '$lib/state/expirySettings.svelte';
-	import { daysUntil, expiringItems } from '$lib/utils/expiry';
-	import { features } from '$lib/state/features.svelte';
-	import { toLocalISODate } from '$lib/utils/dates';
+	import { t } from '#lib/i18n/index.svelte.ts';
+	import { onboarding } from '#lib/state/onboarding.svelte.ts';
+	import OnboardingWalkthrough from '#lib/components/OnboardingWalkthrough.svelte';
+	import PantrySwitcher from '#lib/components/PantrySwitcher.svelte';
+	import { expirySettings } from '#lib/state/expirySettings.svelte.ts';
+	import { daysUntil, expiringItems } from '#lib/utils/expiry.ts';
+	import { features } from '#lib/state/features.svelte.ts';
+	import { toLocalISODate } from '#lib/utils/dates.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -110,14 +110,14 @@
 		<a class="card" href="/inventory?expiring=1">
 			<div class="card-header">
 				<span class="card-title">{t('dashboard.expiringSoon')}</span>
-				<span class="stat" class:stat-warn={expiring.length > 0}>{expiring.length}</span>
+				<span class={['stat', { 'stat-warn': expiring.length > 0 }]}>{expiring.length}</span>
 			</div>
 			{#if expiring.length === 0}
 				<p class="empty">{t('dashboard.noExpiring', { days: expirySettings.daysAhead })}</p>
 			{:else}
 				<ul class="expiring-list">
 					{#each expiring.slice(0, 3) as item (item._id)}
-						<li class:expired={daysUntil(item.expirationDte!) < 0}>
+						<li class={{ expired: daysUntil(item.expirationDte!) < 0 }}>
 							<span>{item.name}</span>
 							<span class="when">{expiryLabel(item.expirationDte!)}</span>
 						</li>
@@ -131,7 +131,7 @@
 		<a class="card" href="/inventory">
 			<div class="card-header">
 				<span class="card-title">{t('dashboard.runningOut')}</span>
-				<span class="stat" class:stat-warn={data.restock.length > 0}>{data.restock.length}</span>
+				<span class={['stat', { 'stat-warn': data.restock.length > 0 }]}>{data.restock.length}</span>
 			</div>
 			{#if data.restock.length === 0}
 				<p class="empty">{t('dashboard.noRunningOut')}</p>

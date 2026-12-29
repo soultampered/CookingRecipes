@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core';
-import type { Recipe, RecipeIngredient } from '$lib/types/recipe';
+import type { Recipe, RecipeIngredient } from '#lib/types/recipe.ts';
 import { formatQuantity } from './quantity';
-import { RecipePrint } from '$lib/native/recipePrint';
+import { RecipePrint } from '#lib/native/recipePrint.ts';
 
 // Web prints via a hidden iframe; native opens the OS print dialog (WebView print() is a no-op).
 export interface PrintableRecipe {

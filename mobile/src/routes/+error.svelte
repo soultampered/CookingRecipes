@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { t } from '$lib/i18n/index.svelte';
+	import { t } from '#lib/i18n/index.svelte.ts';
 
 	let offline = $derived(page.error?.code === 'OFFLINE');
 	let retrying = $state(false);
@@ -10,7 +10,7 @@
 		if (retrying) return;
 		retrying = true;
 		try {
-			await goto(page.url.pathname + page.url.search, { invalidateAll: true, replaceState: true });
+			await goto(page.url.pathname + page.url.search, { refreshAll: true, replace: true });
 		} finally {
 			retrying = false;
 		}

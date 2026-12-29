@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import NavIcon from './NavIcon.svelte';
-	import { t } from '$lib/i18n/index.svelte';
+	import { t } from '#lib/i18n/index.svelte.ts';
 
 	const tabs = [
 		{ href: '/dashboard', labelKey: 'nav.dashboard', icon: 'dashboard' },
@@ -14,7 +14,7 @@
 
 <nav>
 	{#each tabs as tab}
-		<a href={tab.href} class:active={page.url.pathname === tab.href}>
+		<a href={tab.href} class={{ active: page.url.pathname === tab.href }}>
 			<NavIcon name={tab.icon} />
 			<span>{t(tab.labelKey)}</span>
 		</a>

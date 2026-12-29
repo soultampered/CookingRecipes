@@ -1,8 +1,8 @@
 <script lang="ts">
-	import type { Recipe } from '$lib/types/recipe';
-	import { t, tRaw } from '$lib/i18n/index.svelte';
-	import { swipeToDelete } from '$lib/utils/swipeToDelete.svelte';
-	import { photoUrl } from '$lib/api/client';
+	import type { Recipe } from '#lib/types/recipe.ts';
+	import { t, tRaw } from '#lib/i18n/index.svelte.ts';
+	import { swipeToDelete } from '#lib/utils/swipeToDelete.svelte.ts';
+	import { photoUrl } from '#lib/api/client.ts';
 
 	// onDelete is optional — recipes/suggestions/+page.svelte reuses this card without swipe-
 	// to-delete (deleting a recipe from "what's fully in stock" isn't a natural action there),
@@ -112,9 +112,7 @@
 			{t('shoppingList.deleteAction')}
 		</button>
 		<a
-			class="card"
-			class:dragging={swipe.isDragging(swipeId) || dragging}
-			class:editing
+			class={['card', { dragging: swipe.isDragging(swipeId) || dragging, editing }]}
 			href={`/recipes/${recipe._id}`}
 			style:transform={`translateX(${swipe.offsetFor(swipeId)}px)`}
 			style:touch-action="pan-y"

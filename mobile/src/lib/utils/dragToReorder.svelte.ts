@@ -1,4 +1,4 @@
-import { hapticLight } from '$lib/utils/haptics';
+import { hapticLight } from '#lib/utils/haptics.ts';
 
 // HTML5 native drag-and-drop (`draggable`, dragstart/dragover/drop) has effectively no
 // support for touch input in iOS WKWebView or Android's Chromium-based WebView — the two

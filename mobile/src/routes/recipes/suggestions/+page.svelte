@@ -1,6 +1,6 @@
 <script lang="ts">
-	import RecipeCard from '$lib/components/RecipeCard.svelte';
-	import { t } from '$lib/i18n/index.svelte';
+	import RecipeCard from '#lib/components/RecipeCard.svelte';
+	import { t } from '#lib/i18n/index.svelte.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();

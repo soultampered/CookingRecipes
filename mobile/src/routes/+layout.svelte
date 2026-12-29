@@ -1,32 +1,32 @@
 <script lang="ts">
 	import '../app.css';
-	import NavBar from '$lib/components/NavBar.svelte';
-	import Toast from '$lib/components/Toast.svelte';
+	import NavBar from '#lib/components/NavBar.svelte';
+	import Toast from '#lib/components/Toast.svelte';
 	import { page, navigating } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import { App as CapacitorApp } from '@capacitor/app';
 	import { Capacitor } from '@capacitor/core';
 	import { fade } from 'svelte/transition';
-	import { theme } from '$lib/state/theme.svelte';
-	import { categoryOrder } from '$lib/state/categoryOrder.svelte';
-	import { shoppingListOrder } from '$lib/state/shoppingListOrder.svelte';
-	import { shoppingListTemplates } from '$lib/state/shoppingListTemplates.svelte';
-	import { inventoryOrder } from '$lib/state/inventoryOrder.svelte';
-	import { inventorySortMode } from '$lib/state/inventorySortMode.svelte';
-	import { recipeOrder } from '$lib/state/recipeOrder.svelte';
-	import { recipeViewMode } from '$lib/state/recipeViewMode.svelte';
-	import { expirySettings } from '$lib/state/expirySettings.svelte';
-	import { unitSystem } from '$lib/state/unitSystem.svelte';
-	import { textScale } from '$lib/state/textScale.svelte';
-	import { keyboardInset } from '$lib/state/keyboardInset.svelte';
-	import { online } from '$lib/state/online.svelte';
-	import { revealFocused } from '$lib/utils/revealFocused';
-	import { locale, t } from '$lib/i18n/index.svelte';
-	import { onboarding } from '$lib/state/onboarding.svelte';
-	import SkeletonList from '$lib/components/SkeletonList.svelte';
-	import { session } from '$lib/state/session.svelte';
-	import { features } from '$lib/state/features.svelte';
+	import { theme } from '#lib/state/theme.svelte.ts';
+	import { categoryOrder } from '#lib/state/categoryOrder.svelte.ts';
+	import { shoppingListOrder } from '#lib/state/shoppingListOrder.svelte.ts';
+	import { shoppingListTemplates } from '#lib/state/shoppingListTemplates.svelte.ts';
+	import { inventoryOrder } from '#lib/state/inventoryOrder.svelte.ts';
+	import { inventorySortMode } from '#lib/state/inventorySortMode.svelte.ts';
+	import { recipeOrder } from '#lib/state/recipeOrder.svelte.ts';
+	import { recipeViewMode } from '#lib/state/recipeViewMode.svelte.ts';
+	import { expirySettings } from '#lib/state/expirySettings.svelte.ts';
+	import { unitSystem } from '#lib/state/unitSystem.svelte.ts';
+	import { textScale } from '#lib/state/textScale.svelte.ts';
+	import { keyboardInset } from '#lib/state/keyboardInset.svelte.ts';
+	import { online } from '#lib/state/online.svelte.ts';
+	import { revealFocused } from '#lib/utils/revealFocused.ts';
+	import { locale, t } from '#lib/i18n/index.svelte.ts';
+	import { onboarding } from '#lib/state/onboarding.svelte.ts';
+	import SkeletonList from '#lib/components/SkeletonList.svelte';
+	import { session } from '#lib/state/session.svelte.ts';
+	import { features } from '#lib/state/features.svelte.ts';
 
 	let { children } = $props();
 
@@ -127,7 +127,7 @@
 		const path = page.url.pathname;
 		if (!webReadOnly || !features.loaded || !/\/(new|edit)$/.test(path)) return;
 		// Inventory items have no page of their own: go to the list.
-		goto(path.startsWith('/inventory') ? '/inventory' : path.replace(/\/(new|edit)$/, ''), { replaceState: true });
+		goto(path.startsWith('/inventory') ? '/inventory' : path.replace(/\/(new|edit)$/, ''), { replace: true });
 	});
 
 	const noNavRoutes = ['/', '/welcome', '/verify-email', '/forgot-password'];

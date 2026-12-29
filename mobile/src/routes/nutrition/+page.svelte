@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { t, locale } from '$lib/i18n/index.svelte';
-	import PullToRefresh from '$lib/components/PullToRefresh.svelte';
+	import { t, locale } from '#lib/i18n/index.svelte.ts';
+	import PullToRefresh from '#lib/components/PullToRefresh.svelte';
 	import type { PageProps } from './$types';
 
 	// 7-day rollup of prepared recipes.

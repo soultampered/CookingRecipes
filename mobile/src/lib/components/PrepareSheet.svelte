@@ -1,16 +1,16 @@
 <script lang="ts">
-	import { features } from '$lib/state/features.svelte';
+	import { features } from '#lib/state/features.svelte.ts';
 	import { untrack } from 'svelte';
-	import BottomSheet from '$lib/components/BottomSheet.svelte';
-	import { prepareRecipe, type PrepareResult } from '$lib/api/recipes';
-	import { ApiError } from '$lib/api/client';
-	import { toast } from '$lib/state/toast.svelte';
-	import { t, tRaw } from '$lib/i18n/index.svelte';
-	import { formatQuantity, roundQuantity } from '$lib/utils/quantity';
-	import { convert } from '$lib/utils/unitConversion';
-	import type { Unit } from '$lib/types/unit';
-	import type { Recipe } from '$lib/types/recipe';
-	import type { Inventory } from '$lib/types/inventory';
+	import BottomSheet from '#lib/components/BottomSheet.svelte';
+	import { prepareRecipe, type PrepareResult } from '#lib/api/recipes.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import { t, tRaw } from '#lib/i18n/index.svelte.ts';
+	import { formatQuantity, roundQuantity } from '#lib/utils/quantity.ts';
+	import { convert } from '#lib/utils/unitConversion.ts';
+	import type { Unit } from '#lib/types/unit.ts';
+	import type { Recipe } from '#lib/types/recipe.ts';
+	import type { Inventory } from '#lib/types/inventory.ts';
 
 	// Preview of exactly what Prepare deducts, editable per row.
 	let {
@@ -106,8 +106,8 @@
 
 	<ul>
 		{#each rows as { ing, i, id } (i)}
-			{@const stock = inventory[id]}
-			<li class:short={shortIndexes.includes(i)}>
+			{const stock = $derived(inventory[id])}
+			<li class={{ short: shortIndexes.includes(i) }}>
 				<div class="name">
 					<span>{ing.name}</span>
 					<span class="meta">

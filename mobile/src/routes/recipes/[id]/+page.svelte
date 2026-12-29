@@ -1,25 +1,25 @@
 <script lang="ts">
-	import { writes } from '$lib/state/writes.svelte';
+	import { writes } from '#lib/state/writes.svelte.ts';
 	import { goto, invalidate } from '$app/navigation';
-	import { deleteRecipe, updateRecipe, type PrepareResult } from '$lib/api/recipes';
+	import { deleteRecipe, updateRecipe, type PrepareResult } from '#lib/api/recipes.ts';
 	import { onMount } from 'svelte';
-	import { session } from '$lib/state/session.svelte';
-	import { activePantry } from '$lib/state/activePantry.svelte';
-	import { adjustInventory, deleteInventoryItem } from '$lib/api/inventory';
-	import { deletePreparation } from '$lib/api/nutrition';
-	import PrepareSheet from '$lib/components/PrepareSheet.svelte';
-	import { prepareRecipe } from '$lib/api/recipes';
-	import { features } from '$lib/state/features.svelte';
-	import RecipeRating from '$lib/components/RecipeRating.svelte';
-	import { printRecipe } from '$lib/utils/printRecipe';
-	import { photoUrl } from '$lib/api/client';
-	import CollectionPicker from '$lib/components/CollectionPicker.svelte';
-	import ShareLinkSheet from '$lib/components/ShareLinkSheet.svelte';
-	import PlanRecipeSheet from '$lib/components/PlanRecipeSheet.svelte';
-	import { formatApprox, formatQuantity, tidyUnit } from '$lib/utils/quantity';
-	import { convert, toSystem, type UnitSystem } from '$lib/utils/unitConversion';
-	import { unitSystem } from '$lib/state/unitSystem.svelte';
-	import type { RecipeIngredient } from '$lib/types/recipe';
+	import { session } from '#lib/state/session.svelte.ts';
+	import { activePantry } from '#lib/state/activePantry.svelte.ts';
+	import { adjustInventory, deleteInventoryItem } from '#lib/api/inventory.ts';
+	import { deletePreparation } from '#lib/api/nutrition.ts';
+	import PrepareSheet from '#lib/components/PrepareSheet.svelte';
+	import { prepareRecipe } from '#lib/api/recipes.ts';
+	import { features } from '#lib/state/features.svelte.ts';
+	import RecipeRating from '#lib/components/RecipeRating.svelte';
+	import { printRecipe } from '#lib/utils/printRecipe.ts';
+	import { photoUrl } from '#lib/api/client.ts';
+	import CollectionPicker from '#lib/components/CollectionPicker.svelte';
+	import ShareLinkSheet from '#lib/components/ShareLinkSheet.svelte';
+	import PlanRecipeSheet from '#lib/components/PlanRecipeSheet.svelte';
+	import { formatApprox, formatQuantity, tidyUnit } from '#lib/utils/quantity.ts';
+	import { convert, toSystem, type UnitSystem } from '#lib/utils/unitConversion.ts';
+	import { unitSystem } from '#lib/state/unitSystem.svelte.ts';
+	import type { RecipeIngredient } from '#lib/types/recipe.ts';
 
 	const UNIT_SYSTEMS: UnitSystem[] = ['original', 'metric', 'imperial'];
 
@@ -33,17 +33,17 @@
 		const tidy = tidyUnit(shown.quantity, shown.unit);
 		return { amount: formatQuantity(tidy.quantity), unit: tRaw('unit', tidy.unit) };
 	}
-	import { addItems } from '$lib/api/shoppingLists';
-	import ListPicker from '$lib/components/ListPicker.svelte';
-	import { ApiError } from '$lib/api/client';
-	import { toast } from '$lib/state/toast.svelte';
-	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
-	import StepTimer from '$lib/components/StepTimer.svelte';
-	import { parseDurationSeconds } from '$lib/utils/parseDuration';
-	import { t, tRaw } from '$lib/i18n/index.svelte';
-	import { recipeOrder } from '$lib/state/recipeOrder.svelte';
-	import type { MissingIngredient } from '$lib/types/recipe';
-	import { findSubstitution } from '$lib/data/substitutions';
+	import { addItems } from '#lib/api/shoppingLists.ts';
+	import ListPicker from '#lib/components/ListPicker.svelte';
+	import { ApiError } from '#lib/api/client.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
+	import StepTimer from '#lib/components/StepTimer.svelte';
+	import { parseDurationSeconds } from '#lib/utils/parseDuration.ts';
+	import { t, tRaw } from '#lib/i18n/index.svelte.ts';
+	import { recipeOrder } from '#lib/state/recipeOrder.svelte.ts';
+	import type { MissingIngredient } from '#lib/types/recipe.ts';
+	import { findSubstitution } from '#lib/data/substitutions.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -280,16 +280,14 @@
 		{#if prevId || nextId}
 			<div class="prev-next">
 				<a
-					class="prev-next-link"
-					class:disabled={!prevId}
+					class={['prev-next-link', { disabled: !prevId }]}
 					href={prevId ? `/recipes/${prevId}` : undefined}
 					aria-disabled={!prevId}
 				>
 					{t('recipeDetail.prevRecipe')}
 				</a>
 				<a
-					class="prev-next-link"
-					class:disabled={!nextId}
+					class={['prev-next-link', { disabled: !nextId }]}
 					href={nextId ? `/recipes/${nextId}` : undefined}
 					aria-disabled={!nextId}
 				>
@@ -323,7 +321,7 @@
 			{#if writes.allowed && features.has('mealPlan')}<button type="button" class="btn-outline" onclick={() => (showPlan = true)}>{t('mealPlan.plan')}</button>{/if}
 			{#if writes.allowed && features.has('collections')}<button type="button" class="btn-outline" onclick={() => (showCollections = true)}>{t('collections.add')}</button>{/if}
 			{#if isOwner && writes.allowed && features.has('shareLinks')}
-				<button type="button" class="btn-outline" class:shared={!!data.recipe.shareToken} onclick={() => (showShare = true)}>
+				<button type="button" class={['btn-outline', { shared: !!data.recipe.shareToken }]} onclick={() => (showShare = true)}>
 					{t('share.button')}
 				</button>
 			{/if}
@@ -350,7 +348,7 @@
 	{/if}
 
 	{#if features.has('nutrition') && data.recipe.nutrition?.[0] && Object.keys(data.recipe.nutrition[0]).length}
-		{@const n = data.recipe.nutrition[0]}
+		{const n = $derived(data.recipe.nutrition[0])}
 		<p class="per-serving">
 			<strong>{t('nutrition.perServing')}:</strong>
 			{#if n.calories != null}{t('nutrition.kcal', { count: n.calories })}{/if}
@@ -388,8 +386,7 @@
 			{#each UNIT_SYSTEMS as system (system)}
 				<button
 					type="button"
-					class="unit-btn"
-					class:active={unitSystem.current === system}
+					class={['unit-btn', { active: unitSystem.current === system }]}
 					aria-pressed={unitSystem.current === system}
 					onclick={() => unitSystem.set(system)}
 				>
@@ -412,19 +409,18 @@
 	</div>
 	<div class="ingredients">
 		{#each data.recipe.ingredients as ingredient, i}
-			{@const shown = displayAmount(ingredient)}
+			{const shown = $derived(displayAmount(ingredient))}
 			<button
 				type="button"
-				class="ingredient-row"
-				class:gathered={gathered.has(i)}
+				class={['ingredient-row', { gathered: gathered.has(i) }]}
 				onclick={() => toggleGathered(i)}
 			>
 				<span class="ingredient-check" aria-hidden="true">{gathered.has(i) ? '✓' : ''}</span>
 				<span class="ingredient-text"
 					>{ingredient.name}{#if ingredient.note}<span class="ingredient-note">{` · ${ingredient.note}`}</span>{/if}</span
 				>
-				<span class="qty qty-amount" class:qty-short={shortBy(ingredient) > 0}>{shown.amount}</span>
-				<span class="qty qty-unit" class:qty-short={shortBy(ingredient) > 0}>{shown.unit}</span>
+				<span class={['qty qty-amount', { 'qty-short': shortBy(ingredient) > 0 }]}>{shown.amount}</span>
+				<span class={['qty qty-unit', { 'qty-short': shortBy(ingredient) > 0 }]}>{shown.unit}</span>
 				{#if shortBy(ingredient) > 0}
 					<span class="short-note">
 						{t('recipeDetail.shortBy', {

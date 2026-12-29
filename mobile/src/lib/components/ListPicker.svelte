@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { onMount, onDestroy, tick } from 'svelte';
-	import { listShoppingLists, createShoppingList } from '$lib/api/shoppingLists';
-	import { activePantry } from '$lib/state/activePantry.svelte';
-	import { keyboardInset } from '$lib/state/keyboardInset.svelte';
-	import { ApiError } from '$lib/api/client';
-	import { toast } from '$lib/state/toast.svelte';
-	import { t } from '$lib/i18n/index.svelte';
-	import type { ShoppingList } from '$lib/types/shoppingList';
+	import { listShoppingLists, createShoppingList } from '#lib/api/shoppingLists.ts';
+	import { activePantry } from '#lib/state/activePantry.svelte.ts';
+	import { keyboardInset } from '#lib/state/keyboardInset.svelte.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import { t } from '#lib/i18n/index.svelte.ts';
+	import type { ShoppingList } from '#lib/types/shoppingList.ts';
 
 	// Shopping-list picker with inline "create list & add" (STO-146).
 	let {

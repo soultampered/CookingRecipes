@@ -1,6 +1,6 @@
-import { authReady } from '$lib/state/authReady';
-import { triggerForceLogout, triggerTokensRefreshed } from '$lib/state/authEvents';
-import { locale, t } from '$lib/i18n/index.svelte';
+import { authReady } from '#lib/state/authReady.ts';
+import { triggerForceLogout, triggerTokensRefreshed } from '#lib/state/authEvents.ts';
+import { locale, t } from '#lib/i18n/index.svelte.ts';
 
 export class ApiError extends Error {
 	status: number;

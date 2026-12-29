@@ -1,37 +1,35 @@
 <script lang="ts">
-	import { writes } from '$lib/state/writes.svelte';
-	import { features } from '$lib/state/features.svelte';
+	import { writes } from '#lib/state/writes.svelte.ts';
+	import { features } from '#lib/state/features.svelte.ts';
 	import { goto } from '$app/navigation';
-	import { logout } from '$lib/api/auth';
-	import { deleteUser } from '$lib/api/users';
-	import { session } from '$lib/state/session.svelte';
-	import { theme } from '$lib/state/theme.svelte';
-	import { palette } from '$lib/state/palette.svelte';
-	import PalettePicker from '$lib/components/PalettePicker.svelte';
-	import ActiveSessions from '$lib/components/ActiveSessions.svelte';
-	import TwoFactorSetting from '$lib/components/TwoFactorSetting.svelte';
-	import ExportData from '$lib/components/ExportData.svelte';
-	import HouseholdsManager from '$lib/components/HouseholdsManager.svelte';
-	import VoiceTokens from '$lib/components/VoiceTokens.svelte';
-	import { toast } from '$lib/state/toast.svelte';
-	import { ApiError } from '$lib/api/client';
-	import { categoryOrder } from '$lib/state/categoryOrder.svelte';
-	import { expirySettings } from '$lib/state/expirySettings.svelte';
-	import { textScale, type TextScale } from '$lib/state/textScale.svelte';
-	import { t, tRaw, locale } from '$lib/i18n/index.svelte';
-	import { dragToReorder } from '$lib/utils/dragToReorder.svelte';
-	import EditModeToggle from '$lib/components/EditModeToggle.svelte';
-	import type { Locale } from '$lib/i18n/translations';
+	import { logout } from '#lib/api/auth.ts';
+	import { deleteUser } from '#lib/api/users.ts';
+	import { session } from '#lib/state/session.svelte.ts';
+	import { theme } from '#lib/state/theme.svelte.ts';
+	import { palette } from '#lib/state/palette.svelte.ts';
+	import PalettePicker from '#lib/components/PalettePicker.svelte';
+	import ActiveSessions from '#lib/components/ActiveSessions.svelte';
+	import TwoFactorSetting from '#lib/components/TwoFactorSetting.svelte';
+	import ExportData from '#lib/components/ExportData.svelte';
+	import HouseholdsManager from '#lib/components/HouseholdsManager.svelte';
+	import VoiceTokens from '#lib/components/VoiceTokens.svelte';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { categoryOrder } from '#lib/state/categoryOrder.svelte.ts';
+	import { expirySettings } from '#lib/state/expirySettings.svelte.ts';
+	import { textScale, type TextScale } from '#lib/state/textScale.svelte.ts';
+	import { t, tRaw, locale } from '#lib/i18n/index.svelte.ts';
+	import { dragToReorder } from '#lib/utils/dragToReorder.svelte.ts';
+	import EditModeToggle from '#lib/components/EditModeToggle.svelte';
+	import type { Locale } from '#lib/i18n/translations.ts';
 
 	const categoryDrag = dragToReorder();
 	// Like every other reorderable list.
 	let editingCategoryOrder = $state(false);
-	function registerCategoryRef(node: HTMLElement, id: string) {
-		categoryDrag.registerRef(id, node);
-		return {
-			destroy() {
-				categoryDrag.registerRef(id, null);
-			}
+	function registerCategoryRef(id: string) {
+		return (node: HTMLElement) => {
+			categoryDrag.registerRef(id, node);
+			return () => categoryDrag.registerRef(id, null);
 		};
 	}
 
@@ -93,8 +91,7 @@
 		<span class="section-label">{t('account.darkMode')}</span>
 		<button
 			type="button"
-			class="switch"
-			class:on={theme.current === 'dark'}
+			class={['switch', { on: theme.current === 'dark' }]}
 			role="switch"
 			aria-checked={theme.current === 'dark'}
 			aria-label={t('account.darkMode')}
@@ -110,8 +107,7 @@
 			{#each LANGUAGES as lang (lang.value)}
 				<button
 					type="button"
-					class="language-btn"
-					class:active={locale.current === lang.value}
+					class={['language-btn', { active: locale.current === lang.value }]}
 					onclick={() => locale.set(lang.value)}
 				>
 					{lang.label}
@@ -126,8 +122,7 @@
 			{#each TEXT_SIZES as size (size.value)}
 				<button
 					type="button"
-					class="language-btn text-size-btn text-size-{size.value}"
-					class:active={textScale.current === size.value}
+					class={[`language-btn text-size-btn text-size-${size.value}`, { active: textScale.current === size.value }]}
 					onclick={() => textScale.set(size.value)}
 				>
 					{t(size.labelKey)}
@@ -176,11 +171,8 @@
 		<div class="category-order-list">
 			{#each categoryOrder.current as category (category)}
 				<div
-					class="category-order-row"
-					class:editing={editingCategoryOrder}
-					class:dragging={categoryDrag.isDragging(category)}
-					class:reorderable={editingCategoryOrder}
-					use:registerCategoryRef={category}
+					class={['category-order-row', { editing: editingCategoryOrder, dragging: categoryDrag.isDragging(category), reorderable: editingCategoryOrder }]}
+					{@attach registerCategoryRef(category)}
 					style:transform={`translateY(${categoryDrag.offsetFor(category, [...categoryOrder.current])}px)`}
 					style:touch-action={categoryDrag.isDragging(category) ? 'none' : 'auto'}
 					onpointerdown={(e) =>

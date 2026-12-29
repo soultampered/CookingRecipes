@@ -1,10 +1,10 @@
-import { listRecipes, getSuggestions } from '$lib/api/recipes';
-import { listInventory, getRestockPredictions } from '$lib/api/inventory';
-import { listShoppingLists } from '$lib/api/shoppingLists';
-import { getNutritionSummary } from '$lib/api/nutrition';
-import { getMealPlan } from '$lib/api/mealPlan';
-import { addDays, startOfWeek, toLocalISODate } from '$lib/utils/dates';
-import { activePantry, pantryRestored } from '$lib/state/activePantry.svelte';
+import { listRecipes, getSuggestions } from '#lib/api/recipes.ts';
+import { listInventory, getRestockPredictions } from '#lib/api/inventory.ts';
+import { listShoppingLists } from '#lib/api/shoppingLists.ts';
+import { getNutritionSummary } from '#lib/api/nutrition.ts';
+import { getMealPlan } from '#lib/api/mealPlan.ts';
+import { addDays, startOfWeek, toLocalISODate } from '#lib/utils/dates.ts';
+import { activePantry, pantryRestored } from '#lib/state/activePantry.svelte.ts';
 
 export const load = async ({ depends }) => {
 	depends('app:dashboard');

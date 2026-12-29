@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { goto, invalidate } from '$app/navigation';
-	import { importRecipe } from '$lib/api/recipes';
-	import { ApiError } from '$lib/api/client';
-	import { toast } from '$lib/state/toast.svelte';
-	import { t } from '$lib/i18n/index.svelte';
-	import { importSummary } from '$lib/state/importSummary.svelte';
+	import { importRecipe } from '#lib/api/recipes.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import { t } from '#lib/i18n/index.svelte.ts';
+	import { importSummary } from '#lib/state/importSummary.svelte.ts';
 
 	// Paste a link → import → review in the editor.
 	let { onClose }: { onClose: () => void } = $props();

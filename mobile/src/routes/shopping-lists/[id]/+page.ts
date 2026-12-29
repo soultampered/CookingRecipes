@@ -1,9 +1,9 @@
-import { getShoppingList } from '$lib/api/shoppingLists';
-import { listInventory } from '$lib/api/inventory';
-import { getPriceInsights, type PriceInsight } from '$lib/api/prices';
-import { getIntegrationStatus } from '$lib/api/integrations';
-import { restockQuantity } from '$lib/utils/lowStock';
-import type { Unit } from '$lib/types/unit';
+import { getShoppingList } from '#lib/api/shoppingLists.ts';
+import { listInventory } from '#lib/api/inventory.ts';
+import { getPriceInsights, type PriceInsight } from '#lib/api/prices.ts';
+import { getIntegrationStatus } from '#lib/api/integrations.ts';
+import { restockQuantity } from '#lib/utils/lowStock.ts';
+import type { Unit } from '#lib/types/unit.ts';
 
 export const load = async ({ params, depends }) => {
 	depends(`app:shopping-list:${params.id}`);

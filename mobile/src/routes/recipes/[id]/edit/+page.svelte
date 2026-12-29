@@ -1,18 +1,18 @@
 <script lang="ts">
-	import { features } from '$lib/state/features.svelte';
+	import { features } from '#lib/state/features.svelte.ts';
 	import { goto, invalidate } from '$app/navigation';
 	import { onDestroy } from 'svelte';
-	import RecipeForm from '$lib/components/RecipeForm.svelte';
-	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
-	import { unsavedChangesGuard } from '$lib/utils/unsavedChangesGuard.svelte';
-	import { updateRecipe } from '$lib/api/recipes';
-	import { deleteInventoryItem } from '$lib/api/inventory';
-	import ImportSummary from '$lib/components/ImportSummary.svelte';
-	import { importSummary } from '$lib/state/importSummary.svelte';
-	import { ApiError } from '$lib/api/client';
-	import { toast } from '$lib/state/toast.svelte';
-	import { t } from '$lib/i18n/index.svelte';
-	import type { NewRecipe } from '$lib/types/recipe';
+	import RecipeForm from '#lib/components/RecipeForm.svelte';
+	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
+	import { unsavedChangesGuard } from '#lib/utils/unsavedChangesGuard.svelte.ts';
+	import { updateRecipe } from '#lib/api/recipes.ts';
+	import { deleteInventoryItem } from '#lib/api/inventory.ts';
+	import ImportSummary from '#lib/components/ImportSummary.svelte';
+	import { importSummary } from '#lib/state/importSummary.svelte.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import { t } from '#lib/i18n/index.svelte.ts';
+	import type { NewRecipe } from '#lib/types/recipe.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();

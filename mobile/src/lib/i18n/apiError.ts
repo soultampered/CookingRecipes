@@ -1,4 +1,4 @@
-import { ApiError } from '$lib/api/client';
+import { ApiError } from '#lib/api/client.ts';
 import { translations, type TranslationKey } from './translations';
 import { t } from './index.svelte';
 

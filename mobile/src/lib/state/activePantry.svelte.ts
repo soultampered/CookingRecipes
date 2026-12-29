@@ -1,6 +1,6 @@
 import { Preferences } from '@capacitor/preferences';
-import { listHouseholds, type Household } from '$lib/api/households';
-import { ApiError } from '$lib/api/client';
+import { listHouseholds, type Household } from '#lib/api/households.ts';
+import { ApiError } from '#lib/api/client.ts';
 
 const PANTRY_KEY = 'stokpot.activePantry';
 

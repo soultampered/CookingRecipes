@@ -1,5 +1,5 @@
-import { getFeatures } from '$lib/api/features';
-import type { FeatureKey } from '$lib/features';
+import { getFeatures } from '#lib/api/features.ts';
+import type { FeatureKey } from '#lib/features.ts';
 
 // Flags on for this user. Only hides entry points (the API enforces). Refreshed on sign-in and resume.
 class FeaturesState {

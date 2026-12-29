@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { uploadPhoto } from '$lib/api/photos';
-	import { ApiError, photoUrl } from '$lib/api/client';
-	import { toast } from '$lib/state/toast.svelte';
-	import { t } from '$lib/i18n/index.svelte';
-	import { compressImage } from '$lib/utils/image';
+	import { uploadPhoto } from '#lib/api/photos.ts';
+	import { ApiError, photoUrl } from '#lib/api/client.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import { t } from '#lib/i18n/index.svelte.ts';
+	import { compressImage } from '#lib/utils/image.ts';
 
 	// Plain file input: the OS offers camera or library.
 	let { value = $bindable(null), alt }: { value: string | null; alt: string } = $props();

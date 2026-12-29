@@ -1,21 +1,21 @@
 <script lang="ts">
-	import { writes } from '$lib/state/writes.svelte';
+	import { writes } from '#lib/state/writes.svelte.ts';
 	import { goto, invalidate } from '$app/navigation';
 	import { page } from '$app/state';
-	import { t } from '$lib/i18n/index.svelte';
-	import { swipeToDelete } from '$lib/utils/swipeToDelete.svelte';
-	import { dragToReorder } from '$lib/utils/dragToReorder.svelte';
-	import { shoppingListOrder } from '$lib/state/shoppingListOrder.svelte';
-	import { deleteShoppingList, createShoppingList, addItems } from '$lib/api/shoppingLists';
-	import { ApiError } from '$lib/api/client';
-	import { toast } from '$lib/state/toast.svelte';
-	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
-	import PullToRefresh from '$lib/components/PullToRefresh.svelte';
-	import EmptyState from '$lib/components/EmptyState.svelte';
-	import EditModeToggle from '$lib/components/EditModeToggle.svelte';
-	import PantrySwitcher from '$lib/components/PantrySwitcher.svelte';
-	import { activePantry } from '$lib/state/activePantry.svelte';
-	import { shoppingListTemplates } from '$lib/state/shoppingListTemplates.svelte';
+	import { t } from '#lib/i18n/index.svelte.ts';
+	import { swipeToDelete } from '#lib/utils/swipeToDelete.svelte.ts';
+	import { dragToReorder } from '#lib/utils/dragToReorder.svelte.ts';
+	import { shoppingListOrder } from '#lib/state/shoppingListOrder.svelte.ts';
+	import { deleteShoppingList, createShoppingList, addItems } from '#lib/api/shoppingLists.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
+	import PullToRefresh from '#lib/components/PullToRefresh.svelte';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import EditModeToggle from '#lib/components/EditModeToggle.svelte';
+	import PantrySwitcher from '#lib/components/PantrySwitcher.svelte';
+	import { activePantry } from '#lib/state/activePantry.svelte.ts';
+	import { shoppingListTemplates } from '#lib/state/shoppingListTemplates.svelte.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -56,7 +56,7 @@
 	// and land on its add-item input already focused.
 	$effect(() => {
 		if (page.url.searchParams.get('quickAdd') === '1' && orderedLists.length > 0) {
-			goto(`/shopping-lists/${orderedLists[0]._id}?focus=1`, { replaceState: true });
+			goto(`/shopping-lists/${orderedLists[0]._id}?focus=1`, { replace: true });
 		}
 	});
 
@@ -69,12 +69,10 @@
 		drag.cancel();
 		for (const l of data.lists) swipe.close(l._id!);
 	}
-	function registerListRef(node: HTMLElement, id: string) {
-		drag.registerRef(id, node);
-		return {
-			destroy() {
-				drag.registerRef(id, null);
-			}
+	function registerListRef(id: string) {
+		return (node: HTMLElement) => {
+			drag.registerRef(id, node);
+			return () => drag.registerRef(id, null);
 		};
 	}
 	let removingListId = $state<string | null>(null);
@@ -130,10 +128,8 @@
 		<div class="list">
 			{#each orderedLists as list (list._id)}
 				<div
-					class="list-row"
-					class:dragging={drag.isDragging(list._id!)}
-					class:reorderable={editing}
-					use:registerListRef={list._id!}
+					class={['list-row', { dragging: drag.isDragging(list._id!), reorderable: editing }]}
+					{@attach registerListRef(list._id!)}
 					style:transform={`translateY(${drag.offsetFor(
 						list._id!,
 						orderedLists.map((l) => l._id!)
@@ -152,9 +148,7 @@
 							{t('shoppingList.deleteAction')}
 						</button>
 						<a
-							class="card"
-							class:editing
-							class:dragging={swipe.isDragging(list._id!) || drag.isDragging(list._id!)}
+							class={['card', { editing, dragging: swipe.isDragging(list._id!) || drag.isDragging(list._id!) }]}
 							href={`/shopping-lists/${list._id}`}
 							style:transform={`translateX(${swipe.offsetFor(list._id!)}px)`}
 							style:touch-action={drag.isDragging(list._id!) ? 'none' : 'pan-y'}

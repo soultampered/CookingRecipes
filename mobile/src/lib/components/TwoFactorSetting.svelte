@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { setTwoFactor } from '$lib/api/auth';
-	import { ApiError } from '$lib/api/client';
-	import { session } from '$lib/state/session.svelte';
-	import { toast } from '$lib/state/toast.svelte';
-	import { t } from '$lib/i18n/index.svelte';
+	import { setTwoFactor } from '#lib/api/auth.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { session } from '#lib/state/session.svelte.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import { t } from '#lib/i18n/index.svelte.ts';
 
 	// Both directions need the password.
 	let confirming = $state(false);
@@ -36,8 +36,7 @@
 		</div>
 		<button
 			type="button"
-			class="switch"
-			class:on={enabled}
+			class={['switch', { on: enabled }]}
 			role="switch"
 			aria-checked={enabled}
 			aria-label={t('twoFactor.title')}

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { hapticMedium } from '$lib/utils/haptics';
+	import { hapticMedium } from '#lib/utils/haptics.ts';
 
 	let {
 		open,

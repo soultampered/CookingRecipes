@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { writes } from '$lib/state/writes.svelte';
-	import { features } from '$lib/state/features.svelte';
+	import { writes } from '#lib/state/writes.svelte.ts';
+	import { features } from '#lib/state/features.svelte.ts';
 	import { goto, invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
@@ -14,25 +14,25 @@
 		toggleItemChecked,
 		updateShoppingList,
 		updateListItems
-	} from '$lib/api/shoppingLists';
-	import { ApiError } from '$lib/api/client';
-	import { toast } from '$lib/state/toast.svelte';
-	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
-	import { categoryOrder } from '$lib/state/categoryOrder.svelte';
-	import { t, tRaw } from '$lib/i18n/index.svelte';
-	import { swipeToDelete } from '$lib/utils/swipeToDelete.svelte';
-	import { dragToReorder } from '$lib/utils/dragToReorder.svelte';
-	import QuantityStepper from '$lib/components/QuantityStepper.svelte';
-	import { hapticLight } from '$lib/utils/haptics';
-	import { keyboardInset } from '$lib/state/keyboardInset.svelte';
-	import EmptyState from '$lib/components/EmptyState.svelte';
-	import EditModeToggle from '$lib/components/EditModeToggle.svelte';
-	import { shoppingListTemplates } from '$lib/state/shoppingListTemplates.svelte';
-	import type { ShoppingListItem } from '$lib/types/shoppingList';
-	import { money } from '$lib/utils/money';
-	import { priceKey } from '$lib/api/prices';
-	import BarcodeScanButton from '$lib/components/BarcodeScanButton.svelte';
-	import { instacartLink } from '$lib/api/integrations';
+	} from '#lib/api/shoppingLists.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
+	import { categoryOrder } from '#lib/state/categoryOrder.svelte.ts';
+	import { t, tRaw } from '#lib/i18n/index.svelte.ts';
+	import { swipeToDelete } from '#lib/utils/swipeToDelete.svelte.ts';
+	import { dragToReorder } from '#lib/utils/dragToReorder.svelte.ts';
+	import QuantityStepper from '#lib/components/QuantityStepper.svelte';
+	import { hapticLight } from '#lib/utils/haptics.ts';
+	import { keyboardInset } from '#lib/state/keyboardInset.svelte.ts';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import EditModeToggle from '#lib/components/EditModeToggle.svelte';
+	import { shoppingListTemplates } from '#lib/state/shoppingListTemplates.svelte.ts';
+	import type { ShoppingListItem } from '#lib/types/shoppingList.ts';
+	import { money } from '#lib/utils/money.ts';
+	import { priceKey } from '#lib/api/prices.ts';
+	import BarcodeScanButton from '#lib/components/BarcodeScanButton.svelte';
+	import { instacartLink } from '#lib/api/integrations.ts';
 	import { Capacitor } from '@capacitor/core';
 
 	let openingInstacart = $state(false);
@@ -381,12 +381,10 @@
 		node.focus();
 	}
 
-	function registerItemDragRef(node: HTMLElement, id: string) {
-		itemDrag.registerRef(id, node);
-		return {
-			destroy() {
-				itemDrag.registerRef(id, null);
-			}
+	function registerItemDragRef(id: string) {
+		return (node: HTMLElement) => {
+			itemDrag.registerRef(id, node);
+			return () => itemDrag.registerRef(id, null);
 		};
 	}
 
@@ -455,7 +453,7 @@
 				saveName();
 			}}
 		>
-			<input type="text" bind:value={nameDraft} maxlength="100" required use:focusOnMount />
+			<input type="text" bind:value={nameDraft} maxlength="100" required {@attach focusOnMount} />
 			<button type="submit" disabled={savingName}>
 				{savingName ? t('common.saving') : t('common.save')}
 			</button>
@@ -504,7 +502,7 @@
 						commitStore();
 					}}
 				>
-					<input type="text" maxlength="80" placeholder={t('cost.storePlaceholder')} bind:value={storeDraft} use:focusOnMount />
+					<input type="text" maxlength="80" placeholder={t('cost.storePlaceholder')} bind:value={storeDraft} {@attach focusOnMount} />
 					<button type="submit">✓</button>
 				</form>
 			{:else}
@@ -539,14 +537,13 @@
 						commitBudget();
 					}}
 				>
-					<input type="number" inputmode="decimal" min="0" step="0.01" bind:value={budgetDraft} aria-label={t('cost.budgetAria')} use:focusOnMount />
+					<input type="number" inputmode="decimal" min="0" step="0.01" bind:value={budgetDraft} aria-label={t('cost.budgetAria')} {@attach focusOnMount} />
 					<button type="submit">✓</button>
 				</form>
 			{:else if data.list.budget != null}
 				<button
 					type="button"
-					class="budget"
-					class:over={estTotal > data.list.budget}
+					class={['budget', { over: estTotal > data.list.budget }]}
 					onclick={() => {
 						budgetDraft = data.list.budget ?? null;
 						editingBudget = true;
@@ -635,10 +632,8 @@
 			<div class="items">
 				{#each items as item (item._id)}
 					<div
-						class="item-drag-row"
-						class:dragging={itemDrag.isDragging(item._id!)}
-						class:reorderable={reorderMode}
-						use:registerItemDragRef={item._id!}
+						class={['item-drag-row', { dragging: itemDrag.isDragging(item._id!), reorderable: reorderMode }]}
+						{@attach registerItemDragRef(item._id!)}
 						style:transform={`translateY(${itemDrag.offsetFor(
 							item._id!,
 							items.map((i) => i._id!)
@@ -666,9 +661,7 @@
 								{t('shoppingList.deleteAction')}
 							</button>
 							<div
-								class="item-row"
-								class:editing={reorderMode}
-								class:dragging={itemSwipe.isDragging(item._id!)}
+								class={['item-row', { editing: reorderMode, dragging: itemSwipe.isDragging(item._id!) }]}
 								style:transform={`translateX(${itemSwipe.offsetFor(item._id!)}px)`}
 								style:touch-action={itemDrag.isDragging(item._id!) ? 'none' : 'auto'}
 								role="group"
@@ -689,9 +682,9 @@
 									aria-label={t('shoppingList.checkItemAriaLabel', { name: item.name })}
 								/>
 								<span class="item-name-wrap">
-									<span class="item-name" class:checked={item.checked}>{item.name}</span>
+									<span class={['item-name', { checked: item.checked }]}>{item.name}</span>
 									{#if priceHint(item)}
-										<span class="price-hint" class:cheaper={priceHint(item)!.cheaper}>{priceHint(item)!.text}</span>
+										<span class={['price-hint', { cheaper: priceHint(item)!.cheaper }]}>{priceHint(item)!.text}</span>
 									{/if}
 								</span>
 								{#if editingQuantityId === item._id && !selectMode}
@@ -741,15 +734,14 @@
 											step="0.01"
 											bind:value={priceDraft}
 											aria-label={t('cost.priceAria', { name: item.name })}
-											use:focusOnMount
+											{@attach focusOnMount}
 										/>
 										<button type="submit" class="qty-done" aria-label={t('cost.confirmPrice')}>✓</button>
 									</form>
 								{:else}
 									<button
 										type="button"
-										class="item-price"
-										class:empty={item.price == null}
+										class={['item-price', { empty: item.price == null }]}
 										disabled={selectMode || reorderMode || !writes.allowed}
 										onclick={() => startEditPrice(item)}
 										aria-label={t('cost.priceAria', { name: item.name })}
@@ -809,8 +801,7 @@
 	the keyboard when focused (keyboardInset is tracked on both platforms). Hidden while
 	the rename / inline-quantity editors hold the keyboard, since those aren't "adding". -->
 <form
-	class="add-item-form"
-	class:hidden={!writes.allowed || editingName || editingQuantityId !== null || editingPriceId !== null || editingBudget || editingStore}
+	class={['add-item-form', { hidden: !writes.allowed || editingName || editingQuantityId !== null || editingPriceId !== null || editingBudget || editingStore }]}
 	style:bottom={keyboardInset.current > 0
 		? `calc(env(safe-area-inset-bottom) + ${keyboardInset.current}px)`
 		: 'calc(env(safe-area-inset-bottom) + 4.75rem)'}

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { PALETTES, type Mode } from '$lib/theme/palettes';
+	import { PALETTES, type Mode } from '#lib/theme/palettes.ts';
 
 	// Custom dropdown: <select> can't render swatches.
 	let {
@@ -87,7 +87,7 @@
 	>
 		{@render swatch(current[mode])}
 		<span class="name">{current.name}</span>
-		<span class="chevron" class:open aria-hidden="true">▾</span>
+		<span class={['chevron', { open }]} aria-hidden="true">▾</span>
 	</button>
 
 	{#if open}
@@ -97,7 +97,7 @@
 					id={optionId(i)}
 					role="option"
 					aria-selected={p.name === value}
-					class:highlighted={i === highlighted}
+					class={{ highlighted: i === highlighted }}
 					onpointerenter={() => (highlighted = i)}
 					onclick={() => choose(p.name)}
 					onkeydown={onKeydown}
