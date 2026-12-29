@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import { userModel, stripPassword } from "../models/user.model.js";
 import { apiTokenModel } from "../models/apiToken.model.js";
 import { emailService } from "./email.service.js";
+import type { EmailLocale } from "./emailLocale.js";
 import { securityEventService } from "./securityEvent.service.js";
 import { isPasswordStrong } from "./passwordPolicy.js";
 import { signingSecret } from "./jwtSecrets.js";
@@ -129,7 +130,8 @@ function generateCode(): { code: string; expiresAt: Date } {
 export const authService = {
     async register(
         data: Pick<NewUser, "username" | "email" | "password">,
-        userAgent?: string
+        userAgent?: string,
+        locale: EmailLocale = "en"
     ): Promise<{ accessToken: string; refreshToken: string; user: Omit<User, "password"> }> {
         if (!isPasswordStrong(data.password)) throw new Error("WEAK_PASSWORD");
 
@@ -147,7 +149,8 @@ export const authService = {
                 emailVerified: false,
                 verificationCode: code,
                 verificationCodeExpiresAt: expiresAt,
-                mustResetPassword: false
+                mustResetPassword: false,
+                locale
             });
         } catch (err) {
             // Lost a race with a same-name signup; the unique indexes caught it.
@@ -156,7 +159,7 @@ export const authService = {
         }
 
         try {
-            await emailService.sendVerificationEmail(created.email, code);
+            await emailService.sendVerificationEmail(created.email, code, locale);
         } catch (err) {
             // Don't fail registration over a transient email hiccup — the account already
             // exists and works, and the user has a resend-code path if this email never lands.
@@ -171,7 +174,8 @@ export const authService = {
     async login(
         identifier: string,
         password: string,
-        userAgent?: string
+        userAgent?: string,
+        locale: EmailLocale = "en"
     ): Promise<LoginResult> {
         const user = await userModel.findByUsernameOrEmail(identifier);
         if (!user) throw new Error("INVALID_CREDENTIALS");
@@ -202,7 +206,7 @@ export const authService = {
             const { code, expiresAt } = generateCode();
             const challengeId = crypto.randomBytes(24).toString("hex");
             try {
-                await emailService.sendLoginCode(user.email, code);
+                await emailService.sendLoginCode(user.email, code, locale);
             } catch (err) {
                 console.error("Failed to send login code:", err);
                 throw new Error("CODE_SEND_FAILED");
@@ -300,7 +304,7 @@ export const authService = {
         return stripPassword(updated);
     },
 
-    async resendCode(userId: string): Promise<Date> {
+    async resendCode(userId: string, locale: EmailLocale = "en"): Promise<Date> {
         const user = await userModel.findById(userId);
 
         // The previous code's issued-at time is derived from its expiry (issuedAt = expiresAt
@@ -318,7 +322,7 @@ export const authService = {
         const { code, expiresAt } = generateCode();
         // Send before persisting: if delivery fails, the previous code stays valid and the
         // cooldown doesn't start, rather than silently invalidating a working code for nothing.
-        await emailService.sendVerificationEmail(user.email, code);
+        await emailService.sendVerificationEmail(user.email, code, locale);
         await userModel.update(userId, {
             verificationCode: code,
             verificationCodeExpiresAt: expiresAt,
@@ -331,7 +335,7 @@ export const authService = {
     // returns one generic message) — whether the identifier matches an account, is on
     // cooldown, or email delivery fails are all indistinguishable to the caller. Revealing
     // any of that would let someone enumerate which emails/usernames have accounts.
-    async requestPasswordReset(identifier: string): Promise<void> {
+    async requestPasswordReset(identifier: string, locale: EmailLocale = "en"): Promise<void> {
         const start = Date.now();
 
         const user = await userModel.findByUsernameOrEmail(identifier);
@@ -350,7 +354,7 @@ export const authService = {
 
         const { code, expiresAt } = generateCode();
         try {
-            await emailService.sendPasswordResetEmail(user.email, code);
+            await emailService.sendPasswordResetEmail(user.email, code, locale);
         } catch (err) {
             console.error("Failed to send password reset email:", err);
             await padUntil(start, MIN_PASSWORD_RESET_REQUEST_MS);

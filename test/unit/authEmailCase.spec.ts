@@ -105,7 +105,7 @@ describe('email and username matching ignores case (STO-168)', () => {
     it('sends the reset email and accepts the code with any capitalisation', async () => {
         await register('tester', 'tester@gmail.com')
         await authService.requestPasswordReset('Tester@Gmail.com')
-        expect(emailService.sendPasswordResetEmail).toHaveBeenCalledWith('tester@gmail.com', expect.any(String))
+        expect(emailService.sendPasswordResetEmail).toHaveBeenCalledWith('tester@gmail.com', expect.any(String), 'en')
         const code = vi.mocked(emailService.sendPasswordResetEmail).mock.calls[0][1]
         await authService.resetPassword('TESTER@gmail.com', code, 'NewPassw0rd')
         expect(await authService.login('tester@gmail.com', 'NewPassw0rd')).toHaveProperty('accessToken')
@@ -122,5 +122,24 @@ describe('email and username matching ignores case (STO-168)', () => {
         collection.find.mockReturnValueOnce({ limit: () => ({ toArray: async () => [] }), toArray: async () => [] } as any)
         users.push({ _id: new ObjectId(), username: 'tester', email: 'tester@gmail.com' })
         await expect(register('Tester', 'TESTER@gmail.com')).rejects.toThrow('DUPLICATE_NAME')
+    })
+})
+
+describe('auth emails follow the request language (STO-172)', () => {
+    beforeEach(() => {
+        users.length = 0
+        vi.clearAllMocks()
+    })
+
+    it('register stores the language and sends the verification email in it', async () => {
+        await authService.register(registerSchema.parse({ username: 'julie', email: 'julie@x.ca', password: PW }), undefined, 'fr')
+        expect(users[0].locale).toBe('fr')
+        expect(emailService.sendVerificationEmail).toHaveBeenCalledWith('julie@x.ca', expect.any(String), 'fr')
+    })
+
+    it('password reset goes out in the request language', async () => {
+        await register('marc', 'marc@x.ca')
+        await authService.requestPasswordReset('marc', 'fr')
+        expect(emailService.sendPasswordResetEmail).toHaveBeenCalledWith('marc@x.ca', expect.any(String), 'fr')
     })
 })
