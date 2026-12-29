@@ -2,6 +2,8 @@ import { getShoppingList } from '$lib/api/shoppingLists';
 import { listInventory } from '$lib/api/inventory';
 import { getPriceInsights, type PriceInsight } from '$lib/api/prices';
 import { getIntegrationStatus } from '$lib/api/integrations';
+import { restockQuantity } from '$lib/utils/lowStock';
+import type { Unit } from '$lib/types/unit';
 
 export const load = async ({ params, depends }) => {
 	depends(`app:shopping-list:${params.id}`);
@@ -21,18 +23,19 @@ export const load = async ({ params, depends }) => {
 	// this list so the chips only ever offer something worth tapping.
 	const onList = new Set(list.items.map((i) => i.name.trim().toLowerCase()));
 	const seen = new Set<string>();
-	const recentNames: string[] = [];
+	const recentItems: { name: string; quantity: number; unit: Unit }[] = [];
 	for (const item of [...inventory].sort(
 		(a, b) => new Date(b.updatedAt ?? 0).getTime() - new Date(a.updatedAt ?? 0).getTime()
 	)) {
 		const key = item.name.trim().toLowerCase();
 		if (!key || seen.has(key) || onList.has(key)) continue;
 		seen.add(key);
-		recentNames.push(item.name);
-		if (recentNames.length >= 12) break;
+		// STO-173: carry the unit and the amount to get back to the alert level.
+		recentItems.push({ name: item.name, quantity: restockQuantity(item), unit: item.unit });
+		if (recentItems.length >= 12) break;
 	}
 
 	const [prices, integrations] = await Promise.all([pricesRequest, integrationsRequest]);
 
-	return { list, recentNames, prices, instacartEnabled: integrations.instacart };
+	return { list, recentItems, prices, instacartEnabled: integrations.instacart };
 };

@@ -326,10 +326,10 @@
 	// click"). Transient — no persistence needed, a closed drawer is the resting state.
 	let showSuggestions = $state(false);
 
-	async function handleQuickAdd(name: string) {
+	async function handleQuickAdd({ name, quantity, unit }: (typeof data.recentItems)[number]) {
 		quickAdding = name;
 		try {
-			await addItem(data.list._id!, { name, quantity: 1 });
+			await addItem(data.list._id!, { name, quantity, unit });
 			await invalidate(`app:shopping-list:${data.list._id}`);
 		} catch (err) {
 			toast.push(err instanceof ApiError ? err.message : t('shoppingList.errorAddItem'));
@@ -482,14 +482,14 @@
 		</div>
 	{/if}
 
-	{#if data.recentNames.length > 0}
+	{#if data.recentItems.length > 0}
 		<button
 			type="button"
 			class="suggestions-trigger"
 			onclick={() => (showSuggestions = true)}
 		>
 			{t('shoppingList.suggestionsLabel')}
-			<span class="suggestions-count">{data.recentNames.length}</span>
+			<span class="suggestions-count">{data.recentItems.length}</span>
 		</button>
 	{/if}
 
@@ -856,16 +856,16 @@
 			</button>
 		</div>
 		<ul class="suggestions-list">
-			{#each data.recentNames as name (name)}
+			{#each data.recentItems as suggestion (suggestion.name)}
 				<li>
 					<button
 						type="button"
 						class="suggestion-item"
 						disabled={quickAdding !== null}
-						onclick={() => handleQuickAdd(name)}
+						onclick={() => handleQuickAdd(suggestion)}
 					>
-						<span class="suggestion-name">{name}</span>
-						<span class="suggestion-add">{quickAdding === name ? t('common.adding') : '+'}</span>
+						<span class="suggestion-name">{suggestion.name}</span>
+						<span class="suggestion-add">{quickAdding === suggestion.name ? t('common.adding') : '+'}</span>
 					</button>
 				</li>
 			{/each}

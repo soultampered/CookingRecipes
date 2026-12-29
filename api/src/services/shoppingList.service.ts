@@ -100,6 +100,11 @@ export const shoppingListService = {
                         items[at] = { ...existing, quantity: Math.round((existing.quantity + amount) * 100) / 100 };
                         continue;
                     }
+                    // A typed row has no unit; a measured add replaces its amount (STO-173).
+                    if (!existing.unit && item.unit) {
+                        items[at] = { ...existing, quantity: item.quantity, unit: item.unit };
+                        continue;
+                    }
                 }
                 if (!extras.has(index)) {
                     extras.set(index, {

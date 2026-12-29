@@ -9,6 +9,7 @@
 	import { toast } from '$lib/state/toast.svelte';
 	import { expirySettings } from '$lib/state/expirySettings.svelte';
 	import { expiryStatus } from '$lib/utils/expiry';
+	import { isLowStock, restockQuantity } from '$lib/utils/lowStock';
 	import { features } from '$lib/state/features.svelte';
 	import { t, tRaw } from '$lib/i18n/index.svelte';
 	import { swipeToDelete } from '$lib/utils/swipeToDelete.svelte';
@@ -102,15 +103,14 @@
 		goto(category ? `/inventory?category=${encodeURIComponent(category)}` : '/inventory');
 	}
 
-	function isLowStock(item: Inventory) {
-		return item.lowStockThreshold != null && item.quantity <= item.lowStockThreshold;
-	}
-
-
 	async function quickAddToList(listId: string) {
 		if (!quickAddItem) return;
 		try {
-			await addItem(listId, { name: quickAddItem.name, quantity: 1 });
+			await addItem(listId, {
+				name: quickAddItem.name,
+				quantity: restockQuantity(quickAddItem),
+				unit: quickAddItem.unit
+			});
 			toast.push(t('inventory.addedToList', { name: quickAddItem.name }), 'info');
 			quickAddItem = null;
 		} catch (err) {

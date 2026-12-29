@@ -43,6 +43,34 @@ describe('shoppingListService.addItem', () => {
         expect(result.items[0]).toMatchObject({ _id: existingId, name: 'milk', quantity: 3 })
     })
 
+    it('a measured add takes over a typed row with no unit (STO-173)', async () => {
+        const existingId = new ObjectId()
+        vi.mocked(shoppingListModel.findById).mockResolvedValue({
+            _id: new ObjectId(),
+            name: 'Groceries',
+            userId: 'user1',
+            items: [{ _id: existingId, name: 'sugar', quantity: 1 }]
+        } as ShoppingList)
+
+        const result = await shoppingListService.addItem('list1', { name: 'Sugar', quantity: 300, unit: 'g' })
+
+        expect(result.items).toHaveLength(1)
+        expect(result.items[0]).toMatchObject({ _id: existingId, name: 'sugar', quantity: 300, unit: 'g' })
+    })
+
+    it('keeps measured rows apart when units cannot convert', async () => {
+        vi.mocked(shoppingListModel.findById).mockResolvedValue({
+            _id: new ObjectId(),
+            name: 'Groceries',
+            userId: 'user1',
+            items: [{ _id: new ObjectId(), name: 'Flour', quantity: 2, unit: 'cup' }]
+        } as ShoppingList)
+
+        const result = await shoppingListService.addItem('list1', { name: 'Flour', quantity: 1, unit: 'kg' })
+
+        expect(result.items).toHaveLength(2)
+    })
+
     it('adds a new row when no matching name exists', async () => {
         vi.mocked(shoppingListModel.findById).mockResolvedValue({
             _id: new ObjectId(),
