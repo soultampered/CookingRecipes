@@ -1,5 +1,5 @@
-import { listRecipes } from '$lib/api/recipes';
-import { listCollections } from '$lib/api/collections';
+import { listRecipes } from '#lib/api/recipes.ts';
+import { listCollections } from '#lib/api/collections.ts';
 
 export const load = async ({ depends }) => {
 	depends('app:recipes');

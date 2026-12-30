@@ -1,5 +1,5 @@
 import { apiFetch } from './client';
-import type { User } from '$lib/types/user';
+import type { User } from '#lib/types/user.ts';
 
 export function getUser(id: string) {
 	return apiFetch<User>(`/users/${id}`);

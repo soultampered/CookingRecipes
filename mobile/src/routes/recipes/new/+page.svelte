@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import RecipeForm from '$lib/components/RecipeForm.svelte';
-	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
-	import { unsavedChangesGuard } from '$lib/utils/unsavedChangesGuard.svelte';
-	import { createRecipe } from '$lib/api/recipes';
-	import { ApiError } from '$lib/api/client';
-	import { toast } from '$lib/state/toast.svelte';
-	import { session } from '$lib/state/session.svelte';
-	import { t } from '$lib/i18n/index.svelte';
-	import type { NewRecipe } from '$lib/types/recipe';
+	import RecipeForm from '#lib/components/RecipeForm.svelte';
+	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
+	import { unsavedChangesGuard } from '#lib/utils/unsavedChangesGuard.svelte.ts';
+	import { createRecipe } from '#lib/api/recipes.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import { session } from '#lib/state/session.svelte.ts';
+	import { t } from '#lib/i18n/index.svelte.ts';
+	import type { NewRecipe } from '#lib/types/recipe.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();

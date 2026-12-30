@@ -1,5 +1,5 @@
 import { redirect } from '@sveltejs/kit';
-import { session, sessionRestored } from '$lib/state/session.svelte';
+import { session, sessionRestored } from '#lib/state/session.svelte.ts';
 
 export const ssr = false;
 export const prerender = false;

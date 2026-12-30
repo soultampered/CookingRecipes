@@ -4,9 +4,7 @@ let locks = 0;
 export function lockMainScroll(_node: HTMLElement) {
 	const main = document.querySelector('main');
 	if (main && locks++ === 0) main.style.overflow = 'hidden';
-	return {
-		destroy() {
-			if (main && --locks === 0) main.style.overflow = '';
-		}
+	return () => {
+		if (main && --locks === 0) main.style.overflow = '';
 	};
 }

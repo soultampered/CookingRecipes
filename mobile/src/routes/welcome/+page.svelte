@@ -1,15 +1,15 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { login, register, verifyLoginCode } from '$lib/api/auth';
-	import { session } from '$lib/state/session.svelte';
-	import { toast } from '$lib/state/toast.svelte';
-	import { t } from '$lib/i18n/index.svelte';
-	import type { TranslationKey } from '$lib/i18n/translations';
-	import LanguageSwitch from '$lib/components/LanguageSwitch.svelte';
-	import { errorText } from '$lib/i18n/apiError';
-	import type { User } from '$lib/types/user';
-	import { ApiError } from '$lib/api/client';
+	import { login, register, verifyLoginCode } from '#lib/api/auth.ts';
+	import { session } from '#lib/state/session.svelte.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import { t } from '#lib/i18n/index.svelte.ts';
+	import type { TranslationKey } from '#lib/i18n/translations.ts';
+	import LanguageSwitch from '#lib/components/LanguageSwitch.svelte';
+	import { errorText } from '#lib/i18n/apiError.ts';
+	import type { User } from '#lib/types/user.ts';
+	import { ApiError } from '#lib/api/client.ts';
 	import {
 		isEmail,
 		isStrongPassword,
@@ -18,7 +18,7 @@
 		USERNAME_MAX,
 		PASSWORD_MAX,
 		type FieldErrors
-	} from '$lib/utils/authValidation';
+	} from '#lib/utils/authValidation.ts';
 
 	// Back to the page that sent us here (STO-164). Same-origin paths only, so "//host" or
 	// "/\host" can't bounce the user off-site.
@@ -34,7 +34,8 @@
 	function postAuthRedirect(user: User) {
 		if (user.mustResetPassword) return goto('/forgot-password?required=1');
 		if (!user.emailVerified) return goto('/verify-email');
-		return goto(nextPath());
+		// Kit 3's goto rejects a ?next= that isn't a route; land on the dashboard instead.
+		return goto(nextPath()).catch(() => goto('/dashboard'));
 	}
 
 	let mode = $state<'login' | 'register'>('login');
@@ -163,10 +164,10 @@
 	<h1>{t('welcome.brand')}</h1>
 
 	<div class="tabs">
-		<button type="button" class:active={mode === 'login'} onclick={() => (mode = 'login')}>
+		<button type="button" class={{ active: mode === 'login' }} onclick={() => (mode = 'login')}>
 			{t('welcome.login')}
 		</button>
-		<button type="button" class:active={mode === 'register'} onclick={() => (mode = 'register')}>
+		<button type="button" class={{ active: mode === 'register' }} onclick={() => (mode = 'register')}>
 			{t('welcome.createAccount')}
 		</button>
 	</div>

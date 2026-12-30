@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { resendCode, verifyEmail } from '$lib/api/auth';
-	import { session } from '$lib/state/session.svelte';
-	import { toast } from '$lib/state/toast.svelte';
-	import { ApiError } from '$lib/api/client';
-	import { t } from '$lib/i18n/index.svelte';
-	import LanguageSwitch from '$lib/components/LanguageSwitch.svelte';
-	import { errorText } from '$lib/i18n/apiError';
-	import { isCode, focusFirstInvalid, type FieldErrors } from '$lib/utils/authValidation';
+	import { resendCode, verifyEmail } from '#lib/api/auth.ts';
+	import { session } from '#lib/state/session.svelte.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { t } from '#lib/i18n/index.svelte.ts';
+	import LanguageSwitch from '#lib/components/LanguageSwitch.svelte';
+	import { errorText } from '#lib/i18n/apiError.ts';
+	import { isCode, focusFirstInvalid, type FieldErrors } from '#lib/utils/authValidation.ts';
 
 	let code = $state('');
 	let verifying = $state(false);

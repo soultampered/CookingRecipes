@@ -1,4 +1,4 @@
-import type { Inventory } from '$lib/types/inventory';
+import type { Inventory } from '#lib/types/inventory.ts';
 
 // One definition of "expiring" for inventory and dashboard.
 export type ExpiryStatus = 'expired' | 'soon' | 'ok' | 'none';

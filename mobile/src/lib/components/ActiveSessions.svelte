@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
-	import { listSessions, revokeOtherSessions, revokeSession, type SessionSummary } from '$lib/api/auth';
-	import { ApiError } from '$lib/api/client';
-	import { session } from '$lib/state/session.svelte';
-	import { toast } from '$lib/state/toast.svelte';
-	import { t, locale } from '$lib/i18n/index.svelte';
+	import { listSessions, revokeOtherSessions, revokeSession, type SessionSummary } from '#lib/api/auth.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { session } from '#lib/state/session.svelte.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import { t, locale } from '#lib/i18n/index.svelte.ts';
 
 	// List and revoke signed-in devices.
 	let sessions = $state<SessionSummary[] | null>(null);

@@ -2,13 +2,13 @@
 	import { onDestroy } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { requestPasswordReset, resetPassword } from '$lib/api/auth';
-	import { toast } from '$lib/state/toast.svelte';
-	import { ApiError } from '$lib/api/client';
-	import { t } from '$lib/i18n/index.svelte';
-	import LanguageSwitch from '$lib/components/LanguageSwitch.svelte';
-	import { errorText } from '$lib/i18n/apiError';
-	import { isStrongPassword, isCode, focusFirstInvalid, PASSWORD_MAX, type FieldErrors } from '$lib/utils/authValidation';
+	import { requestPasswordReset, resetPassword } from '#lib/api/auth.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { t } from '#lib/i18n/index.svelte.ts';
+	import LanguageSwitch from '#lib/components/LanguageSwitch.svelte';
+	import { errorText } from '#lib/i18n/apiError.ts';
+	import { isStrongPassword, isCode, focusFirstInvalid, PASSWORD_MAX, type FieldErrors } from '#lib/utils/authValidation.ts';
 
 	let required = $derived(page.url.searchParams.get('required') === '1');
 

@@ -1,16 +1,16 @@
 <script lang="ts">
-	import { writes } from '$lib/state/writes.svelte';
-	import { features } from '$lib/state/features.svelte';
+	import { writes } from '#lib/state/writes.svelte.ts';
+	import { features } from '#lib/state/features.svelte.ts';
 	import { goto, invalidate } from '$app/navigation';
-	import { addToMealPlan, removeFromMealPlan, type MealSlot, MEAL_SLOTS } from '$lib/api/mealPlan';
-	import { ApiError } from '$lib/api/client';
-	import { toast } from '$lib/state/toast.svelte';
-	import { t, locale } from '$lib/i18n/index.svelte';
-	import { addDays, fromLocalISODate, toLocalISODate } from '$lib/utils/dates';
-	import SlotChips from '$lib/components/SlotChips.svelte';
-	import SearchInput from '$lib/components/SearchInput.svelte';
-	import PullToRefresh from '$lib/components/PullToRefresh.svelte';
-	import MealPrepSheet from '$lib/components/MealPrepSheet.svelte';
+	import { addToMealPlan, removeFromMealPlan, type MealSlot, MEAL_SLOTS } from '#lib/api/mealPlan.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import { t, locale } from '#lib/i18n/index.svelte.ts';
+	import { addDays, fromLocalISODate, toLocalISODate } from '#lib/utils/dates.ts';
+	import SlotChips from '#lib/components/SlotChips.svelte';
+	import SearchInput from '#lib/components/SearchInput.svelte';
+	import PullToRefresh from '#lib/components/PullToRefresh.svelte';
+	import MealPrepSheet from '#lib/components/MealPrepSheet.svelte';
 	import type { PageProps } from './$types';
 
 	// The week's planned recipes, Mon–Sun.
@@ -95,7 +95,7 @@
 		</div>
 
 		{#each days as day (day)}
-			<section class="day" class:today={day === todayIso}>
+			<section class={['day', { today: day === todayIso }]}>
 				<div class="day-head">
 					<span class="day-name">{dayLabel(day)}</span>
 					{#if writes.allowed}<button type="button" class="add" onclick={() => (pickingDate = day)}>{t('mealPlan.add')}</button>{/if}

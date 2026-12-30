@@ -1,6 +1,6 @@
 import { Preferences } from '@capacitor/preferences';
-import { PALETTES, SEMANTIC, DEFAULT_PALETTE, type Mode } from '$lib/theme/palettes';
-import { mix, lighten } from '$lib/theme/colorMath';
+import { PALETTES, SEMANTIC, DEFAULT_PALETTE, type Mode } from '#lib/theme/palettes.ts';
+import { mix, lighten } from '#lib/theme/colorMath.ts';
 
 const PALETTE_KEY = 'stokpot.palette';
 

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { locale, t } from '$lib/i18n/index.svelte';
-	import type { Locale } from '$lib/i18n/translations';
+	import { locale, t } from '#lib/i18n/index.svelte.ts';
+	import type { Locale } from '#lib/i18n/translations.ts';
 
 	// Pre-sign-in language picker (STO-161); same options as Account → Language.
 	const LANGUAGES: { value: Locale; label: string }[] = [
@@ -14,7 +14,7 @@
 		<button
 			type="button"
 			lang={lang.value}
-			class:active={locale.current === lang.value}
+			class={{ active: locale.current === lang.value }}
 			aria-pressed={locale.current === lang.value}
 			onclick={() => locale.set(lang.value)}
 		>

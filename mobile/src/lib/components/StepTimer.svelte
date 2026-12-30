@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { t } from '$lib/i18n/index.svelte';
+	import { t } from '#lib/i18n/index.svelte.ts';
 
 	let { seconds }: { seconds: number } = $props();
 
@@ -44,7 +44,7 @@
 	onDestroy(stopInterval);
 </script>
 
-<div class="step-timer" class:done>
+<div class={['step-timer', { done }]}>
 	<span class="time">{format(remaining)}</span>
 	{#if running}
 		<button type="button" onclick={stopInterval}>{t('stepTimer.pause')}</button>

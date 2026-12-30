@@ -11,14 +11,14 @@
 		renameHousehold,
 		revokeInvite,
 		type Household
-	} from '$lib/api/households';
+	} from '#lib/api/households.ts';
 	import { Capacitor } from '@capacitor/core';
 	import { Share } from '@capacitor/share';
-	import { session } from '$lib/state/session.svelte';
-	import { ApiError } from '$lib/api/client';
-	import { activePantry } from '$lib/state/activePantry.svelte';
-	import { toast } from '$lib/state/toast.svelte';
-	import { t } from '$lib/i18n/index.svelte';
+	import { session } from '#lib/state/session.svelte.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { activePantry } from '#lib/state/activePantry.svelte.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import { t } from '#lib/i18n/index.svelte.ts';
 	import ConfirmModal from './ConfirmModal.svelte';
 
 	// Create/rename/delete pantries, plus members and invites.

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { invalidate } from '$app/navigation';
-	import { t } from '$lib/i18n/index.svelte';
+	import { t } from '#lib/i18n/index.svelte.ts';
 	import type { Snippet } from 'svelte';
 
 	let { dependency, children }: { dependency: string; children: Snippet } = $props();
@@ -60,11 +60,10 @@
 	onpointercancel={onPointerUp}
 >
 	<div
-		class="pull-indicator"
-		class:visible={pullDistance > 0 || refreshing}
+		class={['pull-indicator', { visible: pullDistance > 0 || refreshing }]}
 		style:height="{refreshing ? THRESHOLD : pullDistance}px"
 	>
-		<span class="spinner" class:spinning={refreshing} aria-hidden="true"></span>
+		<span class={['spinner', { spinning: refreshing }]} aria-hidden="true"></span>
 		<span class="sr-only">{refreshing ? t('common.refreshing') : ''}</span>
 	</div>
 	{@render children()}

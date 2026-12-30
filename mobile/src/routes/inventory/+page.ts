@@ -1,6 +1,6 @@
-import { listInventory, getRestockPredictions } from '$lib/api/inventory';
-import { activePantry, pantryRestored } from '$lib/state/activePantry.svelte';
-import type { InventoryCategory } from '$lib/types/inventory';
+import { listInventory, getRestockPredictions } from '#lib/api/inventory.ts';
+import { activePantry, pantryRestored } from '#lib/state/activePantry.svelte.ts';
+import type { InventoryCategory } from '#lib/types/inventory.ts';
 
 export const load = async ({ url, depends }) => {
 	depends('app:inventory');

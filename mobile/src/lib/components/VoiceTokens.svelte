@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { createToken, listTokens, revokeToken, voiceAddUrl, type ApiTokenSummary } from '$lib/api/integrations';
-	import { ApiError } from '$lib/api/client';
-	import { toast } from '$lib/state/toast.svelte';
-	import { t, locale } from '$lib/i18n/index.svelte';
+	import { createToken, listTokens, revokeToken, voiceAddUrl, type ApiTokenSummary } from '#lib/api/integrations.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import { t, locale } from '#lib/i18n/index.svelte.ts';
 
 	// Tokens for Shortcuts / IFTTT; plaintext shown once.
 	let tokens = $state<ApiTokenSummary[]>([]);

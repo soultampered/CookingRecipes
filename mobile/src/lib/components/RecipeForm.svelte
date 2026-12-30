@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { features } from '$lib/state/features.svelte';
-	import type { DifficultyLevel, NewRecipe, NutritionFacts, RecipeIngredient } from '$lib/types/recipe';
-	import type { Inventory } from '$lib/types/inventory';
-	import { UNITS } from '$lib/types/unit';
+	import { features } from '#lib/state/features.svelte.ts';
+	import type { DifficultyLevel, NewRecipe, NutritionFacts, RecipeIngredient } from '#lib/types/recipe.ts';
+	import type { Inventory } from '#lib/types/inventory.ts';
+	import { UNITS } from '#lib/types/unit.ts';
 	import { tick } from 'svelte';
-	import { t, tRaw } from '$lib/i18n/index.svelte';
-	import { dragToReorder } from '$lib/utils/dragToReorder.svelte';
-	import EditModeToggle from '$lib/components/EditModeToggle.svelte';
-	import PhotoPicker from '$lib/components/PhotoPicker.svelte';
+	import { t, tRaw } from '#lib/i18n/index.svelte.ts';
+	import { dragToReorder } from '#lib/utils/dragToReorder.svelte.ts';
+	import EditModeToggle from '#lib/components/EditModeToggle.svelte';
+	import PhotoPicker from '#lib/components/PhotoPicker.svelte';
 
 	let {
 		initial,
@@ -207,12 +207,10 @@
 		instructionRows = instructionRows.filter((_, i) => i !== index);
 	}
 
-	function registerInstructionRef(node: HTMLElement, id: string) {
-		instructionDrag.registerRef(id, node);
-		return {
-			destroy() {
-				instructionDrag.registerRef(id, null);
-			}
+	function registerInstructionRef(id: string) {
+		return (node: HTMLElement) => {
+			instructionDrag.registerRef(id, node);
+			return () => instructionDrag.registerRef(id, null);
 		};
 	}
 
@@ -264,7 +262,7 @@
 		<input
 			type="text"
 			bind:value={title}
-			class:invalid={!!errors.title}
+			class={{ invalid: !!errors.title }}
 			aria-invalid={!!errors.title}
 		/>
 		{#if errors.title}<p class="field-error">{errors.title}</p>{/if}
@@ -284,7 +282,7 @@
 		<input
 			type="text"
 			bind:value={author}
-			class:invalid={!!errors.author}
+			class={{ invalid: !!errors.author }}
 			aria-invalid={!!errors.author}
 		/>
 		{#if errors.author}<p class="field-error">{errors.author}</p>{/if}
@@ -295,8 +293,7 @@
 		{#each ['easy', 'medium', 'hard'] as const as level}
 			<button
 				type="button"
-				class="chip"
-				class:active={difficulty === level}
+				class={['chip', { active: difficulty === level }]}
 				onclick={() => (difficulty = level)}
 			>
 				{tRaw('difficulty', level)}
@@ -337,7 +334,7 @@
 				inputmode="numeric"
 				min="1"
 				bind:value={servings}
-				class:invalid={!!errors.servings}
+				class={{ invalid: !!errors.servings }}
 				aria-invalid={!!errors.servings}
 			/>
 			{#if errors.servings}<p class="field-error">{errors.servings}</p>{/if}
@@ -434,11 +431,8 @@
 	{#if errors.instructions}<p class="field-error">{errors.instructions}</p>{/if}
 	{#each instructionRows as row, index (row.id)}
 		<div
-			class="instruction-row"
-			class:editing={reorderingSteps}
-			class:dragging={instructionDrag.isDragging(row.id)}
-			class:reorderable={reorderingSteps}
-			use:registerInstructionRef={row.id}
+			class={['instruction-row', { editing: reorderingSteps, dragging: instructionDrag.isDragging(row.id), reorderable: reorderingSteps }]}
+			{@attach registerInstructionRef(row.id)}
 			style:transform={`translateY(${instructionDrag.offsetFor(
 				row.id,
 				instructionRows.map((r) => r.id)

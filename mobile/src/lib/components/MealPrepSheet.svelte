@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { untrack } from 'svelte';
-	import BottomSheet from '$lib/components/BottomSheet.svelte';
-	import { createFromRecipes, previewFromRecipes, type PlannedItem, type RecipeRequest } from '$lib/api/shoppingLists';
-	import { ApiError } from '$lib/api/client';
-	import { toast } from '$lib/state/toast.svelte';
-	import { t, tRaw } from '$lib/i18n/index.svelte';
-	import { buyQuantity, formatQuantity, tidyUnit } from '$lib/utils/quantity';
-	import type { Recipe } from '$lib/types/recipe';
-	import { activePantry } from '$lib/state/activePantry.svelte';
+	import BottomSheet from '#lib/components/BottomSheet.svelte';
+	import { createFromRecipes, previewFromRecipes, type PlannedItem, type RecipeRequest } from '#lib/api/shoppingLists.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import { t, tRaw } from '#lib/i18n/index.svelte.ts';
+	import { buyQuantity, formatQuantity, tidyUnit } from '#lib/utils/quantity.ts';
+	import type { Recipe } from '#lib/types/recipe.ts';
+	import { activePantry } from '#lib/state/activePantry.svelte.ts';
 
 	// Batch several recipes into one list (the meal plan passes `initial`).
 	let {
@@ -113,7 +113,7 @@
 	{#if preview.length > 0}
 		<ul class="preview">
 			{#each preview as p (p.inventoryItemId)}
-				<li class:covered={p.toBuy === 0}>
+				<li class={{ covered: p.toBuy === 0 }}>
 					<div class="p-name">
 						<span>{p.name}{p.unitMismatch ? ' ⚠' : ''}</span>
 						<span class="muted">

@@ -1,5 +1,5 @@
 import { apiFetch } from './client';
-import type { InventoryCategory } from '$lib/types/inventory';
+import type { InventoryCategory } from '#lib/types/inventory.ts';
 
 export interface BarcodeProduct {
 	code: string;

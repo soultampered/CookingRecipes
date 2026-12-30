@@ -2,11 +2,11 @@
 	import { Capacitor } from '@capacitor/core';
 	import { Share } from '@capacitor/share';
 	import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
-	import { exportUserData } from '$lib/api/users';
-	import { ApiError } from '$lib/api/client';
-	import { session } from '$lib/state/session.svelte';
-	import { toast } from '$lib/state/toast.svelte';
-	import { t } from '$lib/i18n/index.svelte';
+	import { exportUserData } from '#lib/api/users.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { session } from '#lib/state/session.svelte.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import { t } from '#lib/i18n/index.svelte.ts';
 
 	// Web downloads; native writes to cache and opens the share sheet.
 	let working = $state(false);

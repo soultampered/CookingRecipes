@@ -1,4 +1,4 @@
-import { getRecipe, listRevisions } from '$lib/api/recipes';
+import { getRecipe, listRevisions } from '#lib/api/recipes.ts';
 
 export const load = async ({ params, depends }) => {
 	depends(`app:recipe-history:${params.id}`);

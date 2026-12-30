@@ -1,6 +1,6 @@
-import { getMealPlan } from '$lib/api/mealPlan';
-import { listRecipes } from '$lib/api/recipes';
-import { addDays, fromLocalISODate, startOfWeek, toLocalISODate } from '$lib/utils/dates';
+import { getMealPlan } from '#lib/api/mealPlan.ts';
+import { listRecipes } from '#lib/api/recipes.ts';
+import { addDays, fromLocalISODate, startOfWeek, toLocalISODate } from '#lib/utils/dates.ts';
 
 export const load = async ({ url, depends }) => {
 	depends('app:meal-plan');

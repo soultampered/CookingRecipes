@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import InventoryForm from '$lib/components/InventoryForm.svelte';
-	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
-	import { unsavedChangesGuard } from '$lib/utils/unsavedChangesGuard.svelte';
-	import { createInventoryItem } from '$lib/api/inventory';
-	import { activePantry } from '$lib/state/activePantry.svelte';
-	import { ApiError } from '$lib/api/client';
-	import { toast } from '$lib/state/toast.svelte';
-	import { t } from '$lib/i18n/index.svelte';
-	import type { NewInventory } from '$lib/types/inventory';
+	import InventoryForm from '#lib/components/InventoryForm.svelte';
+	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
+	import { unsavedChangesGuard } from '#lib/utils/unsavedChangesGuard.svelte.ts';
+	import { createInventoryItem } from '#lib/api/inventory.ts';
+	import { activePantry } from '#lib/state/activePantry.svelte.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import { t } from '#lib/i18n/index.svelte.ts';
+	import type { NewInventory } from '#lib/types/inventory.ts';
 
 	let submitting = $state(false);
 	let dirty = $state(false);

@@ -1,25 +1,25 @@
 <script lang="ts">
-	import { writes } from '$lib/state/writes.svelte';
-	import { features } from '$lib/state/features.svelte';
+	import { writes } from '#lib/state/writes.svelte.ts';
+	import { features } from '#lib/state/features.svelte.ts';
 	import { invalidate } from '$app/navigation';
-	import RecipeCard from '$lib/components/RecipeCard.svelte';
-	import SearchInput from '$lib/components/SearchInput.svelte';
-	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
-	import { deleteRecipe } from '$lib/api/recipes';
-	import { ApiError } from '$lib/api/client';
-	import { toast } from '$lib/state/toast.svelte';
-	import { t } from '$lib/i18n/index.svelte';
-	import { dragToReorder } from '$lib/utils/dragToReorder.svelte';
-	import { swipeToDelete } from '$lib/utils/swipeToDelete.svelte';
-	import { recipeOrder } from '$lib/state/recipeOrder.svelte';
-	import { recipeViewMode } from '$lib/state/recipeViewMode.svelte';
-	import PullToRefresh from '$lib/components/PullToRefresh.svelte';
-	import EmptyState from '$lib/components/EmptyState.svelte';
-	import EditModeToggle from '$lib/components/EditModeToggle.svelte';
-	import { deleteCollection } from '$lib/api/collections';
-	import MealPrepSheet from '$lib/components/MealPrepSheet.svelte';
-	import ImportRecipeSheet from '$lib/components/ImportRecipeSheet.svelte';
-	import type { Recipe } from '$lib/types/recipe';
+	import RecipeCard from '#lib/components/RecipeCard.svelte';
+	import SearchInput from '#lib/components/SearchInput.svelte';
+	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
+	import { deleteRecipe } from '#lib/api/recipes.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import { t } from '#lib/i18n/index.svelte.ts';
+	import { dragToReorder } from '#lib/utils/dragToReorder.svelte.ts';
+	import { swipeToDelete } from '#lib/utils/swipeToDelete.svelte.ts';
+	import { recipeOrder } from '#lib/state/recipeOrder.svelte.ts';
+	import { recipeViewMode } from '#lib/state/recipeViewMode.svelte.ts';
+	import PullToRefresh from '#lib/components/PullToRefresh.svelte';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import EditModeToggle from '#lib/components/EditModeToggle.svelte';
+	import { deleteCollection } from '#lib/api/collections.ts';
+	import MealPrepSheet from '#lib/components/MealPrepSheet.svelte';
+	import ImportRecipeSheet from '#lib/components/ImportRecipeSheet.svelte';
+	import type { Recipe } from '#lib/types/recipe.ts';
 	import type { PageProps } from './$types';
 
 	let showMealPrep = $state(false);
@@ -80,12 +80,10 @@
 		drag.cancel();
 		for (const r of data.recipes) swipe.close(r._id);
 	}
-	function registerRecipeRef(node: HTMLElement, id: string) {
-		drag.registerRef(id, node);
-		return {
-			destroy() {
-				drag.registerRef(id, null);
-			}
+	function registerRecipeRef(id: string) {
+		return (node: HTMLElement) => {
+			drag.registerRef(id, node);
+			return () => drag.registerRef(id, null);
 		};
 	}
 
@@ -142,8 +140,7 @@
 			{#each data.collections as c (c._id)}
 				<button
 					type="button"
-					class="tag-chip-filter"
-					class:active={activeCollectionId === c._id}
+					class={['tag-chip-filter', { active: activeCollectionId === c._id }]}
 					onclick={() => (activeCollectionId = activeCollectionId === c._id ? null : c._id)}
 				>
 					{c.name} · {c.recipeIds.length}
@@ -162,8 +159,7 @@
 			{#if data.recipes.some((r) => r.favorite)}
 				<button
 					type="button"
-					class="tag-chip-filter"
-					class:active={favoritesOnly}
+					class={['tag-chip-filter', { active: favoritesOnly }]}
 					onclick={() => (favoritesOnly = !favoritesOnly)}
 				>
 					{t('recipes.favorites')}
@@ -172,8 +168,7 @@
 			{#each allTags as tag}
 				<button
 					type="button"
-					class="tag-chip-filter"
-					class:active={activeTag === tag}
+					class={['tag-chip-filter', { active: activeTag === tag }]}
 					onclick={() => (activeTag = activeTag === tag ? null : tag)}
 				>
 					{tag}
@@ -200,10 +195,8 @@
 		<div class="list">
 			{#each orderedRecipes as recipe (recipe._id)}
 				<div
-					class="recipe-drag-row"
-					class:dragging={drag.isDragging(recipe._id)}
-					class:reorderable={editing}
-					use:registerRecipeRef={recipe._id}
+					class={['recipe-drag-row', { dragging: drag.isDragging(recipe._id), reorderable: editing }]}
+					{@attach registerRecipeRef(recipe._id)}
 					style:transform={`translateY(${drag.offsetFor(
 						recipe._id,
 						orderedRecipes.map((r) => r._id)

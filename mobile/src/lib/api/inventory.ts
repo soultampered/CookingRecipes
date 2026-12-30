@@ -1,5 +1,5 @@
 import { apiFetch } from './client';
-import type { Inventory, InventoryCategory, NewInventory } from '$lib/types/inventory';
+import type { Inventory, InventoryCategory, NewInventory } from '#lib/types/inventory.ts';
 
 // household: an id, 'all' (every reachable pantry), or absent = personal.
 export function listInventory(filter: { category?: InventoryCategory; household?: string | null } = {}) {

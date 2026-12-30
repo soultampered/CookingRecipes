@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { features } from '$lib/state/features.svelte';
-	import type { NewInventory } from '$lib/types/inventory';
-	import { UNITS, type Unit } from '$lib/types/unit';
-	import { t, tRaw } from '$lib/i18n/index.svelte';
+	import { features } from '#lib/state/features.svelte.ts';
+	import type { NewInventory } from '#lib/types/inventory.ts';
+	import { UNITS, type Unit } from '#lib/types/unit.ts';
+	import { t, tRaw } from '#lib/i18n/index.svelte.ts';
 	import QuantityStepper from './QuantityStepper.svelte';
 	import PhotoPicker from './PhotoPicker.svelte';
 	import BarcodeScanButton from './BarcodeScanButton.svelte';
@@ -82,7 +82,7 @@
 	<div class="name-row">
 		<label>
 			{t('inventoryForm.name')}
-			<input type="text" bind:value={name} class:invalid={!!errors.name} aria-invalid={!!errors.name} />
+			<input type="text" bind:value={name} class={{ invalid: !!errors.name }} aria-invalid={!!errors.name} />
 			{#if errors.name}<p class="field-error">{errors.name}</p>{/if}
 		</label>
 		{#if features.has('barcode')}<BarcodeScanButton onFound={(p) => (name = p.name)} />{/if}

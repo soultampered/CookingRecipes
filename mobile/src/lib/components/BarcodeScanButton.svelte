@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { lookupBarcode, type BarcodeProduct } from '$lib/api/barcode';
-	import { ApiError } from '$lib/api/client';
-	import { toast } from '$lib/state/toast.svelte';
-	import { t } from '$lib/i18n/index.svelte';
-	import { decodeBarcode } from '$lib/utils/barcode';
+	import { lookupBarcode, type BarcodeProduct } from '#lib/api/barcode.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import { t } from '#lib/i18n/index.svelte.ts';
+	import { decodeBarcode } from '#lib/utils/barcode.ts';
 
 	// Photo → decode → Open Food Facts → onFound. Typed-code fallback.
 	let { onFound, compact = false }: { onFound: (p: BarcodeProduct) => void; compact?: boolean } = $props();
@@ -77,8 +77,7 @@
 <div class="scan" bind:this={root}>
 	<button
 		type="button"
-		class="trigger"
-		class:compact
+		class={['trigger', { compact }]}
 		aria-label={t('barcode.scanAria')}
 		aria-expanded={open}
 		onclick={() => (open = !open)}

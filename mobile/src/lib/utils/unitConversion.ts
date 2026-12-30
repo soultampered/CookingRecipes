@@ -1,4 +1,4 @@
-import type { Unit } from '$lib/types/unit';
+import type { Unit } from '#lib/types/unit.ts';
 
 // US customary volumes. Base units: g, ml.
 const MASS: Partial<Record<Unit, number>> = { g: 1, kg: 1000, oz: 28.3495, lb: 453.592 };

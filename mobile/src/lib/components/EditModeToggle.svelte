@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { t } from '$lib/i18n/index.svelte';
+	import { t } from '#lib/i18n/index.svelte.ts';
 
 	// One toggle for all reorderable lists, so drag never fights tap/swipe.
 	let { editing, onToggle }: { editing: boolean; onToggle: () => void } = $props();
@@ -7,8 +7,7 @@
 
 <button
 	type="button"
-	class="edit-toggle"
-	class:active={editing}
+	class={['edit-toggle', { active: editing }]}
 	aria-pressed={editing}
 	onclick={onToggle}
 >

@@ -1,6 +1,6 @@
 import { apiFetch } from './client';
-import type { MissingIngredient, NewRecipe, Recipe } from '$lib/types/recipe';
-import type { Inventory } from '$lib/types/inventory';
+import type { MissingIngredient, NewRecipe, Recipe } from '#lib/types/recipe.ts';
+import type { Inventory } from '#lib/types/inventory.ts';
 
 export function listRecipes() {
 	return apiFetch<Recipe[]>('/recipes');

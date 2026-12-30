@@ -1,5 +1,5 @@
 import { Preferences } from '@capacitor/preferences';
-import { INVENTORY_CATEGORIES, type InventoryCategory } from '$lib/types/inventory';
+import { INVENTORY_CATEGORIES, type InventoryCategory } from '#lib/types/inventory.ts';
 
 const CATEGORY_ORDER_KEY = 'stokpot.categoryOrder';
 

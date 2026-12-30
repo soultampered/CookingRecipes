@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { features } from '$lib/state/features.svelte';
+	import { features } from '#lib/state/features.svelte.ts';
 	import { goto, invalidate } from '$app/navigation';
 	import { onMount } from 'svelte';
-	import { activePantry } from '$lib/state/activePantry.svelte';
-	import { t } from '$lib/i18n/index.svelte';
+	import { activePantry } from '#lib/state/activePantry.svelte.ts';
+	import { t } from '#lib/i18n/index.svelte.ts';
 
 	// Hidden until a second pantry exists.
 	onMount(() => {
